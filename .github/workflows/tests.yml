@@ -17,10 +17,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Install Redis
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes redis-server
       - name: Restore
         run: |
           dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
@@ -78,24 +74,25 @@ jobs:
               docker run --detach --name distributed-lock-mysql \
                 --publish 3307:3306 \
                 --env MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
-                mysql:8.4
+                mysql:8.4 --performance-schema=ON
               docker run --detach --name distributed-lock-mariadb \
                 --publish 3306:3306 \
                 --env MARIADB_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
-                mariadb:11
+                mariadb:11 --performance-schema=ON
               for i in {1..60}; do
                 docker exec distributed-lock-mysql mysqladmin ping --silent -uroot -p"$MYSQL_ROOT_PASSWORD" && break || sleep 2
               done
+              docker exec distributed-lock-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS distributed_lock"
               for i in {1..60}; do
-                docker exec distributed-lock-mariadb mariadb-admin ping --silent -uroot -p"$MYSQL_ROOT_PASSWORD" && exit 0 || sleep 2
+                docker exec distributed-lock-mariadb mariadb-admin ping --silent -uroot -p"$MYSQL_ROOT_PASSWORD" && break || sleep 2
               done
-              exit 1
+              docker exec distributed-lock-mariadb mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS distributed_lock"
               ;;
             postgres)
               docker run --detach --name distributed-lock-postgres \
                 --publish 5432:5432 \
                 --env POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-                postgres:16
+                postgres:16 -c max_connections=10000
               for i in {1..60}; do
                 docker exec distributed-lock-postgres pg_isready --username postgres && exit 0 || sleep 2
               done
