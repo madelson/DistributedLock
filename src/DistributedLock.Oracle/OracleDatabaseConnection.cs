@@ -51,7 +51,7 @@ internal class OracleDatabaseConnection : DatabaseConnection
 
         try
         {
-            await context.ExecuteAsync(sleepCommand);
+            await context.ExecuteAsync(sleepCommand).ConfigureAwait(false);
         }
         catch when (!context.CancellationToken.IsCancellationRequested)
         {
