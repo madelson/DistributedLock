@@ -22,9 +22,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes redis-server
       - name: Restore
-        run: dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+        run: |
+          dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+          dotnet restore src/DistributedLockTaker/DistributedLockTaker.csproj
       - name: Build
-        run: dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+        run: |
+          dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+          dotnet build src/DistributedLockTaker/DistributedLockTaker.csproj -c Release --no-restore -f net8.0
       - name: Test
         run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter TestCategory=CI
 
@@ -102,9 +106,13 @@ jobs:
               ;;
           esac
       - name: Restore
-        run: dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+        run: |
+          dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+          dotnet restore src/DistributedLockTaker/DistributedLockTaker.csproj
       - name: Build
-        run: dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+        run: |
+          dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+          dotnet build src/DistributedLockTaker/DistributedLockTaker.csproj -c Release --no-restore -f net8.0
       - name: Test Redis
         if: matrix.backend == 'redis'
         run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.Redis"
