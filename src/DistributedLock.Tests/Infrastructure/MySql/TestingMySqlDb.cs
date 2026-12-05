@@ -70,6 +70,7 @@ public class TestingMySqlDb : TestingPrimaryClientDb
                     ON p.ID = a.PROCESSLIST_ID
                 WHERE a.ATTR_NAME = 'program_name' 
                     AND a.ATTR_VALUE = @applicationName
+                    AND p.COMMAND = 'Sleep'
                     AND (@minTimeSeconds IS NULL OR p.TIME > @minTimeSeconds)";
         idleSessionsCommand.Parameters.AddWithValue(nameof(applicationName), applicationName);
         idleSessionsCommand.Parameters.AddWithValue(nameof(minTimeSeconds), minTimeSeconds);
