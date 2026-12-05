@@ -1,4 +1,5 @@
 ﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal.Data;
 using Medallion.Threading.Oracle;
 using Medallion.Threading.Tests.Data;
 using NUnit.Framework;
@@ -15,6 +16,7 @@ public sealed class TestingOracleDb : TestingPrimaryClientDb
     private readonly OracleConnectionStringBuilder _connectionStringBuilder = new(DefaultConnectionString);
 
     public override DbConnectionStringBuilder ConnectionStringBuilder => this._connectionStringBuilder;
+    internal override DatabaseConnection CreateDatabaseConnection() => new OracleDatabaseConnection(this.ConnectionString);
 
     public override string ApplicationName { get; set; } = string.Empty;
 

@@ -1,20 +1,20 @@
-﻿using Medallion.Threading.SqlServer;
-using Medallion.Threading.Tests.SqlServer;
+using Medallion.Threading.Internal.Data;
 using NUnit.Framework;
 
-namespace Medallion.Threading.Tests.Core.Data;
+namespace Medallion.Threading.Tests.Data;
 
-public class DatabaseConnectionTest
+public abstract class DatabaseConnectionTestCases<TDb>
+    where TDb : TestingPrimaryClientDb, new()
 {
     /// <summary>
-    /// Reproduces the root cause of https://github.com/madelson/DistributedLock/issues/133
+    /// Reproduces the root cause of https://github.com/madelson/DistributedLock/issues/133.
     /// </summary>
     [Test]
     public async Task TestConnectionMonitorStaysSubscribedAfterClose()
     {
-        var db = new TestingSqlServerDb { ApplicationName = TestHelper.UniqueName };
+        var db = new TDb { ApplicationName = TestHelper.UniqueName };
 
-        await using var connection = new SqlDatabaseConnection(db.ConnectionString);
+        await using var connection = db.CreateDatabaseConnection();
 
         await connection.OpenAsync(CancellationToken.None);
         connection.ConnectionMonitor.GetMonitoringHandle().Dispose(); // initialize monitoring

@@ -1,4 +1,6 @@
 ﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal.Data;
+using Medallion.Threading.Postgres;
 using Medallion.Threading.Tests.Data;
 using Npgsql;
 using NpgsqlTypes;
@@ -15,6 +17,7 @@ public sealed class TestingPostgresDb : TestingPrimaryClientDb
     private readonly NpgsqlConnectionStringBuilder _connectionStringBuilder = new(DefaultConnectionString);
 
     public override DbConnectionStringBuilder ConnectionStringBuilder => this._connectionStringBuilder;
+    internal override DatabaseConnection CreateDatabaseConnection() => new PostgresDatabaseConnection(this.ConnectionString);
 
     // https://til.hashrocket.com/posts/8f87c65a0a-postgresqls-max-identifier-length-is-63-bytes
     public override int MaxApplicationNameLength => 63;
