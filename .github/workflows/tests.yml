@@ -80,11 +80,11 @@ jobs:
                 --env MARIADB_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
                 mariadb:11 --performance-schema=ON
               for i in {1..60}; do
-                docker exec distributed-lock-mysql mysqladmin ping --silent -uroot -p"$MYSQL_ROOT_PASSWORD" && break || sleep 2
+                docker exec distributed-lock-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1 && break || sleep 2
               done
               docker exec distributed-lock-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS distributed_lock"
               for i in {1..60}; do
-                docker exec distributed-lock-mariadb mariadb-admin ping --silent -uroot -p"$MYSQL_ROOT_PASSWORD" && break || sleep 2
+                docker exec distributed-lock-mariadb mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1 && break || sleep 2
               done
               docker exec distributed-lock-mariadb mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS distributed_lock"
               ;;

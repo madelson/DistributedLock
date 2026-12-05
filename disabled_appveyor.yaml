@@ -1,3 +1,4 @@
+# Rename this file back to appveyor.yaml to re-enable AppVeyor.
 version: 1.0.{build}
 
 image:
