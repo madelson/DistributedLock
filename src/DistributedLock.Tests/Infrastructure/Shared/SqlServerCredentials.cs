@@ -1,10 +1,13 @@
-﻿namespace Medallion.Threading.Tests;
+﻿using System;
+
+namespace Medallion.Threading.Tests;
 
 internal static class SqlServerCredentials
 {
     public static readonly string ApplicationName = $"{typeof(SqlServerCredentials).Assembly.GetName().Name} ({TargetFramework.Current})";
 
-    public static readonly string ConnectionString = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
+    public static readonly string ConnectionString = Environment.GetEnvironmentVariable("DISTRIBUTEDLOCK_SQLSERVER_CONNECTION_STRING")
+        ?? new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
         {
             DataSource = @"localhost", // localhost for SQL Developer, .\SQLEXPRESS for express
             InitialCatalog = "master",
