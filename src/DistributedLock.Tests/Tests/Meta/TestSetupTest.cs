@@ -4,11 +4,13 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.RegularExpressions;
 
-namespace Medallion.Threading.Tests;
+namespace Medallion.Threading.Tests.Meta;
 
 [Category("CI")]
 public class TestSetupTest
 {
+    private static string TestRootNamespace => typeof(TestHelper).Namespace!;
+
     [Test]
     public void VerifyAllTestsAreCreated()
     {
@@ -102,11 +104,12 @@ $@"namespace {g.Key}
         var namespaces = TraverseDepthFirst(testClassType, t => t.GetGenericArguments())
             .Select(t => t.Namespace ?? string.Empty)
             .Distinct()
-            .Where(ns => ns.StartsWith(typeof(TestSetupTest).Namespace!))
+            .Where(ns => ns.StartsWith(TestRootNamespace))
             .ToList();
-        if (namespaces.Count > 1) { namespaces.RemoveAll(ns => ns == typeof(TestSetupTest).Namespace); }
+        if (namespaces.Count > 1) { namespaces.RemoveAll(ns => ns == TestRootNamespace); }
         if (namespaces.Count > 1) { namespaces.RemoveAll(ns => ns.EndsWith(".Data") || ns.EndsWith(".Composites")); }
         if (namespaces.Count > 1) { Assert.Fail(string.Join(", ", namespaces)); }
+        if (namespaces.Count == 0) { Assert.Fail($"No namespace determined for {testClassType}"); }
         return (declaration, namespaces.Single());
     }
 

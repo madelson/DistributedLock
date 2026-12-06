@@ -3,6 +3,7 @@ using NUnit.Framework;
 
 namespace Medallion.Threading.Tests.FileSystem;
 
+[Platform(Include = "Win")]
 public class FileDistributedLockWindowsTest
 {
     /// <summary>
