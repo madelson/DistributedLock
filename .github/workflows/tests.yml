@@ -76,8 +76,7 @@ jobs:
           docker run --detach --name distributed-lock-zookeeper \
             --publish 2181:2181 \
             --env ZOO_4LW_COMMANDS_WHITELIST=ruok \
-            --env ZOO_MAX_CLIENT_CNXNS=1000 \
-            zookeeper:3.9
+            zookeeper:3.9.1
           for i in {1..60}; do
             response="$(printf ruok | nc -w 2 localhost 2181 || true)"
             if [ "$response" = "imok" ]; then sleep 5; exit 0; fi
