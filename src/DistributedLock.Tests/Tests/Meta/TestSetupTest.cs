@@ -66,6 +66,38 @@ $@"namespace {g.Key}
         Assert.That(this.GetType().Assembly.GetTypes().Where(t => t.Namespace != null && badNamespaceSegments.Any(s => t.Namespace.Contains(s))), Is.Empty);
     }
 
+    [Test]
+    public void TestTestNamespacesAreCoveredByGitHubActions()
+    {
+        var workflowFile = FindGithubActionsWorkflowFile();
+
+        var workflow = File.ReadAllText(workflowFile!);
+        var testNamespaces = this.GetType().Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && t.Namespace?.StartsWith(TestRootNamespace, StringComparison.Ordinal) == true)
+            .Where(t => t.GetMethods().Any(m => m.GetCustomAttributes(inherit: false).Any(a => a is TestAttribute || a is TestCaseAttribute || a is TestCaseSourceAttribute)))
+            .Select(t => t.Namespace!)
+            .Distinct()
+            .OrderBy(ns => ns)
+            .ToArray();
+        var uncoveredNamespaces = testNamespaces
+            .Where(ns => !workflow.Contains($"FullyQualifiedName~{ns}", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.That(uncoveredNamespaces, Is.Empty, "These test namespaces are not covered by a GitHub Actions FullyQualifiedName filter");
+
+        static string FindGithubActionsWorkflowFile()
+        {
+            for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); directory != null; directory = directory.Parent)
+            {
+                var workflowFile = Path.Combine(directory.FullName, ".github", "workflows", "tests.yml");
+                if (File.Exists(workflowFile)) { return workflowFile; }
+            }
+
+            Assert.Fail("Could not find workflow file starting at " + TestContext.CurrentContext.TestDirectory);
+            throw null!; // satisfy compiler
+        }
+    }
+
     private static (string declaration, string @namespace) GetTestClassDeclaration(Type testClassType)
     {
         static string GetTestClassName(Type type)
