@@ -37,7 +37,7 @@ internal sealed class ZooKeeperNodeHandle : IDistributedSynchronizationHandle
                         var result = await WaitForNotExistsOrChangedAsync(
                             this._connection,
                             this._nodePath.ToString(), 
-                            timeoutToken: disposalSource.Token
+                            timeoutToken: disposalSourceToken
                         ).ConfigureAwait(false);
                         switch (result)
                         {
