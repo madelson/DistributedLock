@@ -7,7 +7,7 @@ public abstract class DatabaseConnectionTestCases<TDb>
     where TDb : TestingPrimaryClientDb, new()
 {
     /// <summary>
-    /// Reproduces the root cause of https://github.com/madelson/DistributedLock/issues/133.
+    /// Reproduces the root cause of https://github.com/madelson/DistributedLock/issues/133
     /// </summary>
     [Test]
     public async Task TestConnectionMonitorStaysSubscribedAfterClose()

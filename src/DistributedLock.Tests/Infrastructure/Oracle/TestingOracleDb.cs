@@ -94,7 +94,15 @@ public sealed class TestingOracleDb : TestingPrimaryClientDb
             // session running the monitoring query. Both forms are documented under ALTER SYSTEM:
             // https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-SYSTEM.html
             killCommand.CommandText = $"ALTER SYSTEM DISCONNECT SESSION '{sid},{serialNumber}' IMMEDIATE";
-            await killCommand.ExecuteNonQueryAsync();
+            try
+            {
+                await killCommand.ExecuteNonQueryAsync();
+            }
+            catch (OracleException ex) when (ex.Number == 31)
+            {
+                // ORA-00031 means the session is already marked for termination, so the
+                // cleanup has achieved its purpose.
+            }
         }
     }
 }
