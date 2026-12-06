@@ -1,6 +1,7 @@
 ﻿using Medallion.Threading.Internal;
 using NUnit.Framework;
 using System.Data;
+using Medallion.Threading.Internal.Data;
 using System.Data.Common;
 using System.Reflection;
 
@@ -84,5 +85,7 @@ public enum TransactionSupport
 /// </summary>
 public abstract class TestingPrimaryClientDb : TestingDb 
 {
+    internal abstract DatabaseConnection CreateDatabaseConnection();
+
     public abstract Task KillSessionsAsync(string applicationName, DateTimeOffset? idleSince = null);
 }

@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Medallion.Threading.Internal;
 
-namespace Medallion.Threading.Tests;
+namespace Medallion.Threading.Tests.Meta;
 
 [Category("CI")]
 public class ApiTest
@@ -89,7 +89,7 @@ public class ApiTest
     [TestCaseSource(nameof(DistributedLockAssemblies))]
     public void TestLibrariesUseConfigureAwaitFalse(AssemblyName assemblyName)
     {
-        var projectDirectory = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(CurrentFilePath())!, "..", "..", assemblyName.Name!));
+        var projectDirectory = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(CurrentFilePath())!)!, "..", "..", assemblyName.Name!));
         var codeFiles = Directory.GetFiles(projectDirectory, "*.cs", SearchOption.AllDirectories);
         Assert.That(codeFiles, Is.Not.Empty);
 
@@ -176,5 +176,5 @@ public class ApiTest
     private static string CurrentFilePath([CallerFilePath] string filePath = "") => filePath;
 
     private static bool IsInPublicApi(Type type) => type.IsPublic
-        || ((type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamORAssem) && IsInPublicApi(type.DeclaringType!));
+        || (type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamORAssem) && IsInPublicApi(type.DeclaringType!);
 }

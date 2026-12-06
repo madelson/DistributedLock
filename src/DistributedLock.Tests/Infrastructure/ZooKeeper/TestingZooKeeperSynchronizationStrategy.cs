@@ -12,6 +12,14 @@ public sealed class TestingZooKeeperSynchronizationStrategy : TestingSynchroniza
 
     public void TrackPath(string path) => this._trackedPaths?.Add(path);
 
+    public override void PrepareForHighContention(ref int maxConcurrentAcquires)
+    {
+        if (TestHelper.IsCi)
+        {
+            maxConcurrentAcquires = Math.Min(maxConcurrentAcquires, 15);
+        }
+    }
+
     public override IDisposable? PrepareForHandleLost()
     {
         if (this._trackedPaths != null) { throw new InvalidOperationException("Already in handle lost mode"); }

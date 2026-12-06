@@ -1,4 +1,6 @@
 ﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal.Data;
+using Medallion.Threading.SqlServer;
 using Medallion.Threading.Tests.Data;
 using System.Data;
 using System.Data.Common;
@@ -15,6 +17,7 @@ public sealed class TestingSqlServerDb : TestingPrimaryClientDb, ITestingSqlServ
         new(DefaultConnectionString);
 
     public override DbConnectionStringBuilder ConnectionStringBuilder => this._connectionStringBuilder;
+    internal override DatabaseConnection CreateDatabaseConnection() => new SqlDatabaseConnection(this.ConnectionString);
 
     // https://stackoverflow.com/questions/5808332/sql-server-maximum-character-length-of-object-names/41502228
     public override int MaxApplicationNameLength => 128;

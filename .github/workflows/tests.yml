@@ -1,0 +1,211 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core-tests:
+    name: Core tests (no dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: |
+          dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+          dotnet restore src/DistributedLockTaker/DistributedLockTaker.csproj
+          dotnet restore src/DistributedLockCodeGen/DistributedLockCodeGen.csproj
+      - name: Build
+        run: |
+          dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+          dotnet build src/DistributedLockTaker/DistributedLockTaker.csproj -c Release --no-restore -f net8.0
+          dotnet build src/DistributedLockCodeGen/DistributedLockCodeGen.csproj -c Release --no-restore
+      - name: Test
+        run: |
+          dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.Meta|FullyQualifiedName~Medallion.Threading.Tests.Core|FullyQualifiedName~Medallion.Threading.Tests.FileSystem"
+          dotnet test src/DistributedLockCodeGen/DistributedLockCodeGen.csproj -c Release --no-build
+
+  integration-tests:
+    name: Integration tests (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend:
+          - redis
+          - sqlserver
+          - mysql-mariadb
+          - postgres
+          - oracle
+          - mongodb
+          - azure
+          - zookeeper
+    env:
+      DISTRIBUTEDLOCK_RUN_INTEGRATION_TESTS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install Redis
+        if: matrix.backend == 'redis'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes redis-server
+      - name: Start Azurite
+        if: matrix.backend == 'azure'
+        run: |
+          docker run --detach --name distributed-lock-azurite \
+            --publish 10000:10000 \
+            mcr.microsoft.com/azure-storage/azurite
+          for i in {1..30}; do nc -z localhost 10000 && exit 0 || sleep 2; done
+          exit 1
+      - name: Start ZooKeeper
+        if: matrix.backend == 'zookeeper'
+        run: |
+          docker run --detach --name distributed-lock-zookeeper \
+            --publish 2181:2181 \
+            --env ZOO_4LW_COMMANDS_WHITELIST=ruok \
+            zookeeper:3.9.1
+          for i in {1..60}; do
+            response="$(printf ruok | nc -w 2 localhost 2181 || true)"
+            if [ "$response" = "imok" ]; then sleep 5; exit 0; fi
+            sleep 2
+          done
+          docker logs distributed-lock-zookeeper
+          exit 1
+      - name: Start database services
+        if: matrix.backend != 'redis' && matrix.backend != 'azure' && matrix.backend != 'zookeeper'
+        env:
+          MSSQL_SA_PASSWORD: "DistributedLock!Integration1"
+          MYSQL_ROOT_PASSWORD: "DistributedLockIntegration1"
+          POSTGRES_PASSWORD: "DistributedLockIntegration1"
+          ORACLE_PASSWORD: "DistributedLockIntegration1"
+        run: |
+          set -euxo pipefail
+          case "${{ matrix.backend }}" in
+            sqlserver)
+              docker run --detach --name distributed-lock-sqlserver \
+                --publish 1433:1433 \
+                --env ACCEPT_EULA=Y \
+                --env MSSQL_SA_PASSWORD="$MSSQL_SA_PASSWORD" \
+                mcr.microsoft.com/mssql/server:2022-latest
+              for i in {1..60}; do nc -z localhost 1433 && exit 0 || sleep 2; done
+              exit 1
+              ;;
+            mysql-mariadb)
+              docker run --detach --name distributed-lock-mysql \
+                --publish 3307:3306 \
+                --env MYSQL_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
+                mysql:8.4 --performance-schema=ON
+              docker run --detach --name distributed-lock-mariadb \
+                --publish 3306:3306 \
+                --env MARIADB_ROOT_PASSWORD="$MYSQL_ROOT_PASSWORD" \
+                mariadb:11 --performance-schema=ON
+              for i in {1..60}; do
+                docker exec distributed-lock-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1 && break || sleep 2
+              done
+              docker exec distributed-lock-mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS distributed_lock"
+              for i in {1..60}; do
+                docker exec distributed-lock-mariadb mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1 && break || sleep 2
+              done
+              docker exec distributed-lock-mariadb mariadb -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS distributed_lock"
+              ;;
+            postgres)
+              docker run --detach --name distributed-lock-postgres \
+                --publish 5432:5432 \
+                --env POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+                postgres:16 -c max_connections=10000
+              for i in {1..60}; do
+                docker exec distributed-lock-postgres pg_isready --username postgres && exit 0 || sleep 2
+              done
+              exit 1
+              ;;
+            oracle)
+              docker run --detach --name distributed-lock-oracle \
+                --publish 1521:1521 \
+                --env ORACLE_PASSWORD="$ORACLE_PASSWORD" \
+                gvenzl/oracle-free:23-slim-faststart
+              for i in {1..120}; do
+                docker exec distributed-lock-oracle healthcheck.sh >/dev/null 2>&1 && exit 0 || sleep 5
+              done
+              docker logs distributed-lock-oracle
+              exit 1
+              ;;
+            mongodb)
+              docker run --detach --name distributed-lock-mongo --publish 27017:27017 mongo:8
+              ;;
+          esac
+      - name: Restore
+        run: |
+          dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+          dotnet restore src/DistributedLockTaker/DistributedLockTaker.csproj
+      - name: Build
+        run: |
+          dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+          dotnet build src/DistributedLockTaker/DistributedLockTaker.csproj -c Release --no-restore -f net8.0
+      - name: Test Redis
+        if: matrix.backend == 'redis'
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.Redis"
+      - name: Test SQL Server
+        if: matrix.backend == 'sqlserver'
+        env:
+          DISTRIBUTEDLOCK_SQLSERVER_CONNECTION_STRING: "Server=localhost,1433;Database=master;User Id=sa;Password=DistributedLock!Integration1;TrustServerCertificate=True;Encrypt=False;Max Pool Size=10000"
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.SqlServer"
+      - name: Test MySQL and MariaDB
+        if: matrix.backend == 'mysql-mariadb'
+        env:
+          DISTRIBUTEDLOCK_MYSQL_CONNECTION_STRING: "Server=localhost;Port=3307;Database=mysql;User ID=root;Password=DistributedLockIntegration1;Maximum Pool Size=500;Tls Version=Tls12"
+          DISTRIBUTEDLOCK_MARIADB_CONNECTION_STRING: "Server=localhost;Port=3306;Database=mysql;User ID=root;Password=DistributedLockIntegration1;Maximum Pool Size=500"
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.MySql"
+      - name: Test PostgreSQL
+        if: matrix.backend == 'postgres'
+        env:
+          DISTRIBUTEDLOCK_POSTGRES_CONNECTION_STRING: "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=DistributedLockIntegration1;Maximum Pool Size=500;Application Name=DistributedLock"
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.Postgres"
+      - name: Test Oracle
+        if: matrix.backend == 'oracle'
+        env:
+          DISTRIBUTEDLOCK_ORACLE_CONNECTION_STRING: "User Id=system;Password=DistributedLockIntegration1;Data Source=localhost:1521/FREEPDB1;Persist Security Info=True;Max Pool Size=100"
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.Oracle"
+      - name: Test MongoDB
+        if: matrix.backend == 'mongodb'
+        env:
+          DISTRIBUTEDLOCK_MONGODB_CONNECTION_STRING: "mongodb://localhost:27017"
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.MongoDB"
+      - name: Test Azure
+        if: matrix.backend == 'azure'
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.Azure"
+      - name: Test ZooKeeper
+        if: matrix.backend == 'zookeeper'
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.ZooKeeper"
+
+  windows-tests:
+    name: Windows tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore src/DistributedLock.Tests/DistributedLock.Tests.csproj
+        # Cross-process tests launch DistributedLockTaker from a sibling output directory.
+      - name: Restore DistributedLockTaker
+        run: dotnet restore src/DistributedLockTaker/DistributedLockTaker.csproj
+      - name: Build
+        run: |
+          dotnet build src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-restore -f net8.0
+          dotnet build src/DistributedLockTaker/DistributedLockTaker.csproj -c Release --no-restore -f net8.0
+      - name: Test WaitHandles and Windows FileSystem tests
+        run: dotnet test src/DistributedLock.Tests/DistributedLock.Tests.csproj -c Release --no-build -f net8.0 --filter "FullyQualifiedName~Medallion.Threading.Tests.WaitHandles|FullyQualifiedName~Medallion.Threading.Tests.FileSystem"
