@@ -13,7 +13,7 @@ internal static class ZooKeeperNodeCreator
 
     public static async Task<string> CreateEphemeralSequentialNode(
         this ZooKeeperConnection connection,
-        ZooKeeperPath directory, 
+        ZooKeeperPath directory,
         string namePrefix, 
         IEnumerable<ACL> aclEnumerable,
         bool ensureDirectoryExists)
@@ -71,7 +71,7 @@ internal static class ZooKeeperNodeCreator
                 {
                     await connection.ZooKeeper.createAsync(directoryToCreate.ToString(), data: Array.Empty<byte>(), acl, CreateMode.PERSISTENT).ConfigureAwait(false);
                     toCreate.Pop();
-                    (created ??= new List<ZooKeeperPath>()).Add(directoryToCreate);
+                    (created ??= []).Add(directoryToCreate);
                 }
                 catch (KeeperException.NodeExistsException) // someone else created it
                 {
@@ -80,6 +80,14 @@ internal static class ZooKeeperNodeCreator
                 catch (KeeperException.NoNodeException) // parent needs to be created
                 {
                     toCreate.Push(directoryToCreate.GetDirectory()!.Value);
+                }
+                catch (KeeperException.ConnectionLossException)
+                {
+                    if (connection.ConnectionLostToken.IsCancellationRequested) { throw; }
+
+                    // Persistent node creation is safe to retry: if the request succeeded but its response was lost,
+                    // the retry will result in NodeExistsException and proceed normally.
+                    await Task.Delay(TimeSpan.FromMilliseconds(100)).ConfigureAwait(false);
                 }
                 catch
                 {
