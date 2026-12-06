@@ -90,7 +90,10 @@ public sealed class TestingOracleDb : TestingPrimaryClientDb
         foreach (var (sid, serialNumber) in sessionsToKill)
         {
             using var killCommand = connection.CreateCommand();
-            killCommand.CommandText = $"ALTER SYSTEM KILL SESSION '{sid},{serialNumber}'";
+            // DISCONNECT ... IMMEDIATE is used instead of KILL SESSION so the test promptly terminates the
+            // session running the monitoring query. Both forms are documented under ALTER SYSTEM:
+            // https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/ALTER-SYSTEM.html
+            killCommand.CommandText = $"ALTER SYSTEM DISCONNECT SESSION '{sid},{serialNumber}' IMMEDIATE";
             await killCommand.ExecuteNonQueryAsync();
         }
     }
