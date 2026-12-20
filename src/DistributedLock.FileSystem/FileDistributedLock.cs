@@ -1,4 +1,5 @@
 ﻿using Medallion.Threading.Internal;
+using System.Security;
 
 namespace Medallion.Threading.FileSystem;
 
@@ -7,13 +8,6 @@ namespace Medallion.Threading.FileSystem;
 /// </summary>
 public sealed partial class FileDistributedLock : IInternalDistributedLock<FileDistributedLockHandle>
 {
-    /// <summary>
-    /// Since <see cref="UnauthorizedAccessException"/> can be thrown EITHER transiently or for permissions issues, we retry up to this many times
-    /// before we assume that the issue is non-transient. Empirically I've found this value to be reliable both locally and on AppVeyor (if there 
-    /// IS a problem there's little risk to trying more times because we'll eventually be failing hard).
-    /// </summary>
-    private const int MaxUnauthorizedAccessExceptionRetries = 1600;
-
     // These are not configurable currently because in the future we may want to change the implementation of FileDistributedLock
     // to leverage native methods which may allow for actual blocking. The values here reflect the idea that we expect file locks
     // to be used in cases where contention is rare
@@ -162,10 +156,17 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
 
     private static bool CanRetryTransientFileSystemError(ref int retryCount)
     {
-        if (retryCount >= MaxUnauthorizedAccessExceptionRetries) { return false; }
+        // Since UnauthorizedAccessException can be thrown EITHER transiently or for permissions issues, we retry a bounded number of
+        // times, escalating from spinning to yielding to sleeping, before we assume that the issue is non-transient.
+        // The retry counts are hand-tuned based on what works reliably in CI
+
+        if (retryCount < 40) { /* spin */ }
+        else if (retryCount < 80) { Thread.Yield(); }
+        else if (retryCount < 120) { Thread.Sleep(0); }
+        else if (retryCount < 160) { Thread.Sleep(1); }
+        else { return false; }
 
         ++retryCount;
-
         return true;
     }
 }

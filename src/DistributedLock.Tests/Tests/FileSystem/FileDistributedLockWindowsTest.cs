@@ -6,6 +6,9 @@ using System.Security.Principal;
 namespace Medallion.Threading.Tests.FileSystem;
 
 [Platform(Include = "Win")]
+#if NET8_0_OR_GREATER // .NET Framework is Windows-only, so CA1416 doesn't apply there
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+#endif
 public class FileDistributedLockWindowsTest
 {
     /// <summary>
