@@ -160,10 +160,10 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
         // times, escalating from spinning to yielding to sleeping, before we assume that the issue is non-transient.
         // The retry counts are hand-tuned based on what works reliably in CI
 
-        if (retryCount < 20) { /* spin */ }
-        else if (retryCount < 40) { Thread.Yield(); }
-        else if (retryCount < 60) { Thread.Sleep(0); }
-        else if (retryCount < 80) { Thread.Sleep(1); }
+        if (retryCount < 40) { /* spin */ }
+        else if (retryCount < 80) { Thread.Yield(); }
+        else if (retryCount < 120) { Thread.Sleep(0); }
+        else if (retryCount < 160) { Thread.Sleep(1); }
         else { return false; }
 
         ++retryCount;
