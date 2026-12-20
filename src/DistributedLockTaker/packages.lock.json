@@ -579,7 +579,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "Medallion.ZooKeeperNetEx": "[1.0.0-debug001, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0-debug002, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -594,9 +594,9 @@
       },
       "Medallion.ZooKeeperNetEx": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-debug001, )",
-        "resolved": "1.0.0-debug001",
-        "contentHash": "kAOfFjNW/y1b4ad8KcBe6Aa1XfYTlXnSq2lcHM8AVI0Ys6P1tqAQhPEPBsM92+XIchcrB6Cjz3BxKZ7BNQ7JRg=="
+        "requested": "[1.0.0-debug002, )",
+        "resolved": "1.0.0-debug002",
+        "contentHash": "4rcTIiML8/xTR1cVBV9EyDPilpU6r4E0geCJP8W/LA+Hiu8wY364UCzru3vCIPZ7RhiUXYJeoXuHFIxdyn+wNA=="
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
@@ -1227,7 +1227,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "Medallion.ZooKeeperNetEx": "[1.0.0-debug001, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0-debug002, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -1242,9 +1242,9 @@
       },
       "Medallion.ZooKeeperNetEx": {
         "type": "CentralTransitive",
-        "requested": "[1.0.0-debug001, )",
-        "resolved": "1.0.0-debug001",
-        "contentHash": "kAOfFjNW/y1b4ad8KcBe6Aa1XfYTlXnSq2lcHM8AVI0Ys6P1tqAQhPEPBsM92+XIchcrB6Cjz3BxKZ7BNQ7JRg=="
+        "requested": "[1.0.0-debug002, )",
+        "resolved": "1.0.0-debug002",
+        "contentHash": "4rcTIiML8/xTR1cVBV9EyDPilpU6r4E0geCJP8W/LA+Hiu8wY364UCzru3vCIPZ7RhiUXYJeoXuHFIxdyn+wNA=="
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
