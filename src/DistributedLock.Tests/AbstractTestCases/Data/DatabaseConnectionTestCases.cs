@@ -12,7 +12,8 @@ public abstract class DatabaseConnectionTestCases<TDb>
     [Test]
     public async Task TestConnectionMonitorStaysSubscribedAfterClose()
     {
-        var db = new TDb { ApplicationName = TestHelper.UniqueName };
+        var db = new TDb();
+        db.SetUniqueApplicationName();
 
         await using var connection = db.CreateDatabaseConnection();
 
