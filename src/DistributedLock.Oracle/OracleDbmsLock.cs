@@ -99,7 +99,10 @@ internal class OracleDbmsLock : IDbSynchronizationStrategy<object>
                 : timeout.TimeSpan.TotalSeconds > MaxTimeoutSeconds ? throw new ArgumentOutOfRangeException($"Requested non-infinite timeout value '{timeout}' is longer than Oracle's allowed max of '{TimeSpan.FromSeconds(MaxTimeoutSeconds)}'")
                 : timeout.TimeSpan.TotalSeconds
         );
-        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        // The Oracle provider's async cancellation issues a single OracleCommand.Cancel() which is lost if it fires before the
+        // server round trip begins, leaving the blocking DBMS_LOCK request hanging. The sync path retries Cancel() until the command
+        // completes, so we use it here (see disallowAsyncCancellation).
+        await command.ExecuteNonQueryAsync(cancellationToken, disallowAsyncCancellation: true).ConfigureAwait(false);
 
         var returnValue = (int)returnValueParameter.Value!;
         return returnValue switch
