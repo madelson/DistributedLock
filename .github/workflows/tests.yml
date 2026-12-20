@@ -132,8 +132,10 @@ jobs:
               exit 1
               ;;
             oracle)
+              # Host networking: Oracle cancellation uses urgent (out-of-band) data, which Docker's
+              # port-forwarding proxy doesn't relay. Without this, cancellation hangs and tests time out.
               docker run --detach --name distributed-lock-oracle \
-                --publish 1521:1521 \
+                --network host \
                 --env ORACLE_PASSWORD="$ORACLE_PASSWORD" \
                 gvenzl/oracle-free:23-slim-faststart
               for i in {1..120}; do
