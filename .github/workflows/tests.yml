@@ -177,6 +177,15 @@ jobs:
           docker logs distributed-lock-sqlserver 2>&1 | grep -n -i -B2 -A60 "deadlock-list\|Deadlock encountered" || echo "none found in container logs"
           echo "=== xml_deadlock_report events from system_health ==="
           docker exec distributed-lock-sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -y 0 -Q "SET NOCOUNT ON; SELECT CAST(event_data AS XML) FROM sys.fn_xe_file_target_read_file('system_health*.xel', NULL, NULL, NULL) WHERE object_name = 'xml_deadlock_report'" || true
+          mkdir -p sqlserver-logs
+          docker cp distributed-lock-sqlserver:/var/opt/mssql/log/. sqlserver-logs/ || true
+          docker logs distributed-lock-sqlserver > sqlserver-logs/docker.log 2>&1 || true
+      - name: Upload SQL Server logs
+        if: failure() && matrix.backend == 'sqlserver'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqlserver-logs
+          path: sqlserver-logs/
       - name: Test MySQL and MariaDB
         if: matrix.backend == 'mysql-mariadb'
         env:
