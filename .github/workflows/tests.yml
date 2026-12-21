@@ -132,14 +132,19 @@ jobs:
               exit 1
               ;;
             oracle)
-              # Host networking: Oracle cancellation uses urgent (out-of-band) data, which Docker's
-              # port-forwarding proxy doesn't relay. Without this, cancellation hangs and tests time out.
               docker run --detach --name distributed-lock-oracle \
-                --network host \
+                --publish 1521:1521 \
                 --env ORACLE_PASSWORD="$ORACLE_PASSWORD" \
                 gvenzl/oracle-free:23-slim-faststart
               for i in {1..120}; do
-                docker exec distributed-lock-oracle healthcheck.sh >/dev/null 2>&1 && exit 0 || sleep 5
+                if docker exec distributed-lock-oracle healthcheck.sh >/dev/null 2>&1; then
+                  # The image sets BREAK_POLL_SKIP=1000 in sqlnet.ora, which prevents the server from noticing
+                  # client cancellation (in-band break) during blocking calls like DBMS_LOCK.REQUEST. New sessions
+                  # re-read the file, so removing it here is sufficient. The tests set OracleConfiguration.DisableOOB.
+                  docker exec distributed-lock-oracle bash -c 'sed -i "/^BREAK_POLL_SKIP/d" "$ORACLE_HOME/network/admin/sqlnet.ora"'
+                  exit 0
+                fi
+                sleep 5
               done
               docker logs distributed-lock-oracle
               exit 1
