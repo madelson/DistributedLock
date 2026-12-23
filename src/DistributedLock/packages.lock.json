@@ -461,7 +461,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "ZooKeeperNetEx": "[3.4.12.4, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -473,6 +473,12 @@
           "Azure.Storage.Common": "12.18.1",
           "System.Text.Json": "4.7.2"
         }
+      },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "CentralTransitive",
@@ -552,12 +558,6 @@
         "requested": "[4.5.0, )",
         "resolved": "4.5.0",
         "contentHash": "okurQJO6NRE/apDIP23ajJ0hpiNmJ+f0BwOlB/cSqTLQlw5upkf+5+96+iG2Jw40G1fCVCyPz/FhIABUjMR+RQ=="
-      },
-      "ZooKeeperNetEx": {
-        "type": "CentralTransitive",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       }
     },
     ".NETFramework,Version=v4.7.2": {
@@ -1153,7 +1153,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "ZooKeeperNetEx": "[3.4.12.4, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -1165,6 +1165,12 @@
           "Azure.Storage.Common": "12.18.1",
           "System.Text.Json": "4.7.2"
         }
+      },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
@@ -1269,12 +1275,6 @@
           "System.Memory": "4.6.3",
           "System.Runtime.CompilerServices.Unsafe": "6.1.2"
         }
-      },
-      "ZooKeeperNetEx": {
-        "type": "CentralTransitive",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       }
     },
     ".NETStandard,Version=v2.0": {
@@ -1778,7 +1778,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "ZooKeeperNetEx": "[3.4.12.4, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -1790,6 +1790,12 @@
           "Azure.Storage.Common": "12.18.1",
           "System.Text.Json": "4.7.2"
         }
+      },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
       },
       "Microsoft.Bcl.AsyncInterfaces": {
         "type": "CentralTransitive",
@@ -1870,12 +1876,6 @@
           "System.Security.AccessControl": "6.0.0",
           "System.Security.Principal.Windows": "5.0.0"
         }
-      },
-      "ZooKeeperNetEx": {
-        "type": "CentralTransitive",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       }
     },
     ".NETStandard,Version=v2.1": {
@@ -2430,7 +2430,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "ZooKeeperNetEx": "[3.4.12.4, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -2442,6 +2442,12 @@
           "Azure.Storage.Common": "12.18.1",
           "System.Text.Json": "4.7.2"
         }
+      },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
@@ -2552,12 +2558,6 @@
           "System.Security.AccessControl": "6.0.0",
           "System.Security.Principal.Windows": "5.0.0"
         }
-      },
-      "ZooKeeperNetEx": {
-        "type": "CentralTransitive",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       }
     }
   }

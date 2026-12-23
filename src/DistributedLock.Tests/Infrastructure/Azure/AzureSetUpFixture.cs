@@ -16,6 +16,13 @@ public class AzureSetUpFixture
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
+        if (TestHelper.IsCi && TestHelper.RunIntegrationTests)
+        {
+            Console.WriteLine("Running in CI with integration-test opt-in; expecting Azurite to be provided externally");
+            new BlobContainerClient(AzureCredentials.ConnectionString, AzureCredentials.DefaultBlobContainerName).CreateIfNotExists();
+            return;
+        }
+
         var existingProcesses = Process.GetProcessesByName(EmulatorProcessName);
         if (existingProcesses.Any())
         {

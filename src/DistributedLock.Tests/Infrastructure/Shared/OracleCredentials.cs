@@ -18,6 +18,11 @@ internal static class OracleCredentials
 {
     public static string GetConnectionString(string baseDirectory)
     {
+        if (Environment.GetEnvironmentVariable("DISTRIBUTEDLOCK_ORACLE_CONNECTION_STRING") is { Length: > 0 } connectionString)
+        {
+            return connectionString;
+        }
+
         var credentialDirectory = Path.GetFullPath(Path.Combine(baseDirectory, "..", "..", "..", "credentials"));
         var (username, password) = GetCredentials(credentialDirectory);
 
