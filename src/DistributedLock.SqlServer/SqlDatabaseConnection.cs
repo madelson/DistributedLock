@@ -35,7 +35,7 @@ internal sealed class SqlDatabaseConnection : DatabaseConnection
         {
             return true;
         }
-
+        
         var exceptionType = exception.GetType();
         // since SqlException is sealed (as of 2020-01-26)
         if (exceptionType.ToString() == "System.Data.SqlClient.SqlException")
