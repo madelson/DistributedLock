@@ -43,7 +43,7 @@ internal
     internal void SetKeepaliveCadence(TimeoutValue cadence) => this.ConnectionMonitor.SetKeepaliveCadence(cadence);
 
     internal IDatabaseConnectionMonitoringHandle GetConnectionMonitoringHandle() => this.ConnectionMonitor.GetMonitoringHandle();
-
+    
     public DatabaseCommand CreateCommand()
     {
         IDbCommand command;
