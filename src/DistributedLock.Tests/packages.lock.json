@@ -638,7 +638,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "ZooKeeperNetEx": "[3.4.12.4, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -650,6 +650,12 @@
           "Azure.Storage.Common": "12.18.1",
           "System.Text.Json": "4.7.2"
         }
+      },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
@@ -754,12 +760,6 @@
           "System.Memory": "4.6.3",
           "System.Runtime.CompilerServices.Unsafe": "6.1.2"
         }
-      },
-      "ZooKeeperNetEx": {
-        "type": "CentralTransitive",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       }
     },
     "net8.0": {
@@ -1306,7 +1306,7 @@
         "type": "Project",
         "dependencies": {
           "DistributedLock.Core": "[1.0.9, )",
-          "ZooKeeperNetEx": "[3.4.12.4, )"
+          "Medallion.ZooKeeperNetEx": "[1.0.0, )"
         }
       },
       "Azure.Storage.Blobs": {
@@ -1318,6 +1318,12 @@
           "Azure.Storage.Common": "12.18.1",
           "System.Text.Json": "4.7.2"
         }
+      },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
       },
       "Microsoft.Data.SqlClient": {
         "type": "CentralTransitive",
@@ -1401,12 +1407,6 @@
         "requested": "[8.0.0, )",
         "resolved": "8.0.0",
         "contentHash": "cIed5+HuYz+eV9yu9TH95zPkqmm1J9Qps9wxjB335sU8tsqc2kGdlTEH9FZzZeCS8a7mNSEsN8ZkyhQp1gfdEw=="
-      },
-      "ZooKeeperNetEx": {
-        "type": "CentralTransitive",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       }
     }
   }

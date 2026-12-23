@@ -8,6 +8,12 @@
         "resolved": "1.0.3",
         "contentHash": "jcdN7vpDwjnV7U9KGCv/oNIWHJ/RIbyrpVsLQL2qbj6Cbi5U3iafKsaMn1rP+qCbkLbkB0v6oAwbVEkqrUnlyg=="
       },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
+      },
       "Microsoft.CodeAnalysis.PublicApiAnalyzers": {
         "type": "Direct",
         "requested": "[5.6.0, )",
@@ -34,12 +40,6 @@
         "requested": "[1.3.1, )",
         "resolved": "1.3.1",
         "contentHash": "Mk4ZVDfAORTjvckQprCSehi1XgOAAlk5ez06Va/acRYEloN9t6d6zpzJRn5MEq7+RnagyFIq9r+kbWzLGd+6QA=="
-      },
-      "ZooKeeperNetEx": {
-        "type": "Direct",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       },
       "Microsoft.NETFramework.ReferenceAssemblies.net462": {
         "type": "Transitive",
@@ -89,6 +89,12 @@
         "resolved": "1.0.3",
         "contentHash": "jcdN7vpDwjnV7U9KGCv/oNIWHJ/RIbyrpVsLQL2qbj6Cbi5U3iafKsaMn1rP+qCbkLbkB0v6oAwbVEkqrUnlyg=="
       },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
+      },
       "Microsoft.CodeAnalysis.PublicApiAnalyzers": {
         "type": "Direct",
         "requested": "[5.6.0, )",
@@ -120,12 +126,6 @@
         "requested": "[1.3.1, )",
         "resolved": "1.3.1",
         "contentHash": "Mk4ZVDfAORTjvckQprCSehi1XgOAAlk5ez06Va/acRYEloN9t6d6zpzJRn5MEq7+RnagyFIq9r+kbWzLGd+6QA=="
-      },
-      "ZooKeeperNetEx": {
-        "type": "Direct",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       },
       "Microsoft.Build.Tasks.Git": {
         "type": "Transitive",
@@ -210,6 +210,12 @@
         "resolved": "1.0.3",
         "contentHash": "jcdN7vpDwjnV7U9KGCv/oNIWHJ/RIbyrpVsLQL2qbj6Cbi5U3iafKsaMn1rP+qCbkLbkB0v6oAwbVEkqrUnlyg=="
       },
+      "Medallion.ZooKeeperNetEx": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "EXLjdWA9UV/XYBHYnbYwyhuCI92reH6gzYSi3B9zQQpUgU+nzUFjLKEg9AoCvONIIyBu2v7swZNnhOSwZQVQOg=="
+      },
       "Microsoft.CodeAnalysis.PublicApiAnalyzers": {
         "type": "Direct",
         "requested": "[5.6.0, )",
@@ -226,12 +232,6 @@
           "Microsoft.SourceLink.Common": "10.0.201",
           "System.IO.Hashing": "10.0.5"
         }
-      },
-      "ZooKeeperNetEx": {
-        "type": "Direct",
-        "requested": "[3.4.12.4, )",
-        "resolved": "3.4.12.4",
-        "contentHash": "YECtByVSH7TRjQKplwOWiKyanCqYE5eEkGk5YtHJgsnbZ6+p1o0Gvs5RIsZLotiAVa6Niez1BJyKY/RDY/L6zg=="
       },
       "Microsoft.Build.Tasks.Git": {
         "type": "Transitive",
