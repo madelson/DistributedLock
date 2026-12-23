@@ -50,22 +50,22 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
     ValueTask<FileDistributedLockHandle?> IInternalDistributedLock<FileDistributedLockHandle>.InternalTryAcquireAsync(TimeoutValue timeout, CancellationToken cancellationToken) =>
         BusyWaitHelper.WaitAsync(
             state: this,
-            tryGetValue: (@this, token) => @this.TryAcquire(token).AsValueTask(),
+            tryGetValue: (@this, token) => @this.TryAcquireAsync(token),
             timeout: timeout,
             minSleepTime: MinBusyWaitSleepTime,
             maxSleepTime: MaxBusyWaitSleepTime,
             cancellationToken
         );
 
-    private FileDistributedLockHandle? TryAcquire(CancellationToken cancellationToken)
+    private async ValueTask<FileDistributedLockHandle?> TryAcquireAsync(CancellationToken cancellationToken)
     {
-        var retryCount = 0;
+        TransientFileSystemErrorRetryHelper retryHelper = new();
 
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            this.EnsureDirectoryExists();
+            await this.EnsureDirectoryExistsAsync(cancellationToken).ConfigureAwait(false);
 
             FileStream lockFileStream;
             try
@@ -104,7 +104,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
 
                 // Frustratingly, this error can be thrown transiently due to concurrent creation/deletion. Initially assume
                 // that it is transient and just retry
-                if (CanRetryTransientFileSystemError(ref retryCount))
+                if (await retryHelper.CanRetryAsync(cancellationToken).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -125,9 +125,9 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
         }
     }
 
-    private void EnsureDirectoryExists()
+    private async ValueTask EnsureDirectoryExistsAsync(CancellationToken cancellationToken)
     {
-        var retryCount = 0;
+        TransientFileSystemErrorRetryHelper retryHelper = new();
 
         while (true)
         {
@@ -144,7 +144,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
                 // shown that in race conditions we can see IOException as well, presumably because there is some period during
                 // directory creation where it presents as a file.
                 if (ex is UnauthorizedAccessException or IOException
-                    && CanRetryTransientFileSystemError(ref retryCount))
+                    && await retryHelper.CanRetryAsync(cancellationToken).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -154,19 +154,42 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
         }
     }
 
-    private static bool CanRetryTransientFileSystemError(ref int retryCount)
+    private struct TransientFileSystemErrorRetryHelper
     {
-        // Since UnauthorizedAccessException can be thrown EITHER transiently or for permissions issues, we retry a bounded number of
-        // times, escalating from spinning to yielding to sleeping, before we assume that the issue is non-transient.
-        // The retry counts are hand-tuned based on what works reliably in CI
+        private int _retryCount;
 
-        if (retryCount < 40) { /* spin */ }
-        else if (retryCount < 80) { Thread.Yield(); }
-        else if (retryCount < 120) { Thread.Sleep(0); }
-        else if (retryCount < 160) { Thread.Sleep(1); }
-        else { return false; }
+        public async ValueTask<bool> CanRetryAsync(CancellationToken cancellationToken)
+        {
+            // Since UnauthorizedAccessException can be thrown EITHER transiently or for permissions issues, we retry a bounded number of
+            // times, escalating from spinning to yielding to sleeping, before we assume that the issue is non-transient.
+            // The retry counts are hand-tuned based on what works reliably in CI
 
-        ++retryCount;
-        return true;
+            if (this._retryCount < 40 && Environment.ProcessorCount > 1)
+            {
+                // retry immediately (spin)
+            }
+            else if (this._retryCount < 80)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (SyncViaAsync.IsSynchronous)
+                {
+                    // loosely based on SpinWait's Sleep0EveryHowManyYield
+                    if (this._retryCount % 5 == 0) { Thread.Sleep(0); }
+                    else { Thread.Yield(); }
+                }
+                else
+                {
+                    await Task.Yield();
+                }
+            }
+            else if (_retryCount < 120)
+            {
+                await SyncViaAsync.Delay(TimeSpan.FromMilliseconds(1), cancellationToken).ConfigureAwait(false);
+            }
+            else { return false; }
+
+            ++this._retryCount;
+            return true;
+        }
     }
 }
