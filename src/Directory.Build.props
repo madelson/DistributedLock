@@ -5,9 +5,6 @@
     <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))">true</IsAotCompatible>
     <PackageReadmeFile>package.readme.md</PackageReadmeFile>
     <PackageIcon>DistributedLockIcon.png</PackageIcon>
-
-    <!-- TODO TEMPORARY -->
-    <NoWarn>$(NoWarn);NU5104</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

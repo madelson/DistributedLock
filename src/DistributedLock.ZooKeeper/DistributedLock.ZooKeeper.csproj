@@ -5,8 +5,6 @@
     <RootNamespace>Medallion.Threading.ZooKeeper</RootNamespace>
     <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <WarningLevel>4</WarningLevel>
-    <!-- TODO TEMPORARY -->
-    <NoWarn>$(NoWarn);NU5104</NoWarn>
     <LangVersion>Latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
