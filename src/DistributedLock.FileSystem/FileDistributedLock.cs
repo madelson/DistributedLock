@@ -59,7 +59,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
 
     private async ValueTask<FileDistributedLockHandle?> TryAcquireAsync(CancellationToken cancellationToken)
     {
-        TransientFileSystemErrorRetryHelper retryHelper = new();
+        TransientFileSystemErrorRetryHelper? retryHelper = null;
 
         while (true)
         {
@@ -104,7 +104,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
 
                 // Frustratingly, this error can be thrown transiently due to concurrent creation/deletion. Initially assume
                 // that it is transient and just retry
-                if (await retryHelper.CanRetryAsync(cancellationToken).ConfigureAwait(false))
+                if (await (retryHelper ??= new()).CanRetryAsync(cancellationToken).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -127,7 +127,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
 
     private async ValueTask EnsureDirectoryExistsAsync(CancellationToken cancellationToken)
     {
-        TransientFileSystemErrorRetryHelper retryHelper = new();
+        TransientFileSystemErrorRetryHelper? retryHelper = null;
 
         while (true)
         {
@@ -144,7 +144,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
                 // shown that in race conditions we can see IOException as well, presumably because there is some period during
                 // directory creation where it presents as a file.
                 if (ex is UnauthorizedAccessException or IOException
-                    && await retryHelper.CanRetryAsync(cancellationToken).ConfigureAwait(false))
+                    && await (retryHelper ??= new()).CanRetryAsync(cancellationToken).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -154,7 +154,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
         }
     }
 
-    private struct TransientFileSystemErrorRetryHelper
+    private sealed class TransientFileSystemErrorRetryHelper
     {
         private int _retryCount;
 
