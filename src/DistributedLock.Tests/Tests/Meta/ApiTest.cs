@@ -176,5 +176,5 @@ public class ApiTest
     private static string CurrentFilePath([CallerFilePath] string filePath = "") => filePath;
 
     private static bool IsInPublicApi(Type type) => type.IsPublic
-        || (type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamORAssem) && IsInPublicApi(type.DeclaringType!);
+        || ((type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamORAssem) && IsInPublicApi(type.DeclaringType!));
 }
