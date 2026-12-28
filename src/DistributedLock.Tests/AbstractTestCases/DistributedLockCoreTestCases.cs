@@ -215,7 +215,7 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
             Assert.Inconclusive("Inconclusive");
         }
 
-        Assert.That(completed, Is.Not.SameAs(failure.Task), $"Failed with {(failure.Task.IsFaulted ? failure.Task.Exception!.ToString() : null)}");
+        Assert.That(completed, Is.Not.SameAs(failure.Task), $"[{typeof(TStrategy)}, {typeof(TLockProvider)}, {failure.Task.Exception?.GetBaseException() is DeadlockException}] Failed with {(failure.Task.IsFaulted ? failure.Task.Exception!.ToString() : null)}");
         Assert.That(completed, Is.Not.SameAs(timeout), $"Timed out! (only {tasks.Count(t => t.IsCompleted)}/{taskCount} completed)");
 
         tasks.ForEach(t => t.Result.ShouldEqual(0));
