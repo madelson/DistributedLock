@@ -13,6 +13,8 @@ await using (var handle = await @lock.TryAcquireAsync())
 }
 ```
 
+The library also works on other `StackExchange.Redis`-compatible backends such as Valkey and KiviDB.
+
 ## APIs
 
 - The `RedisDistributedLock` class implements the `IDistributedLock` interface.
