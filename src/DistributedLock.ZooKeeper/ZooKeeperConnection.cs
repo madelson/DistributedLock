@@ -59,16 +59,8 @@ internal class ZooKeeperConnection : IDisposable
                 // if we have an entry in the pool, use that
                 if (this.Connections.TryGetValue(connectionInfo, out var entry))
                 {
-                    if (entry.ConnectionTask.Status != TaskStatus.RanToCompletion
-                        || !entry.ConnectionTask.Result.ConnectionLostToken.IsCancellationRequested)
-                    {
-                        ++entry.UserCount;
-                        return ToResultAsync(entry);
-                    }
-
-                    // The connection's session has definitely been lost. Remove
-                    // the stale entry before creating a replacement below.
-                    this.ReleaseEntry(connectionInfo, entry, remove: true);
+                    ++entry.UserCount;
+                    return ToResultAsync(entry);
                 }
 
                 // create a new connection

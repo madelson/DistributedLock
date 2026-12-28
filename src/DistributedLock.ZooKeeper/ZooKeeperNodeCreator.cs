@@ -81,14 +81,6 @@ internal static class ZooKeeperNodeCreator
                 {
                     toCreate.Push(directoryToCreate.GetDirectory()!.Value);
                 }
-                catch (KeeperException.ConnectionLossException)
-                {
-                    if (connection.ConnectionLostToken.IsCancellationRequested) { throw; }
-
-                    // Persistent node creation is safe to retry: if the request succeeded but its response was lost,
-                    // the retry will result in NodeExistsException and proceed normally.
-                    await Task.Delay(TimeSpan.FromMilliseconds(100)).ConfigureAwait(false);
-                }
                 catch
                 {
                     // on an unhandled failure, attempt to clean up our work

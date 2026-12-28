@@ -11,6 +11,13 @@ namespace Medallion.Threading.Tests.Oracle;
 
 public sealed class TestingOracleDb : TestingPrimaryClientDb
 {
+    static TestingOracleDb()
+    {
+        // Cancellation by default uses out-of-band (TCP urgent) data, which can be dropped by container networking
+        // and cause canceled commands to hang. Use in-band break instead.
+        OracleConfiguration.DisableOOB = true;
+    }
+
     internal static readonly string DefaultConnectionString = OracleCredentials.GetConnectionString(TestContext.CurrentContext.TestDirectory);
 
     private readonly OracleConnectionStringBuilder _connectionStringBuilder = new(DefaultConnectionString);

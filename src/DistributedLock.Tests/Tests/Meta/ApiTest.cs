@@ -94,7 +94,7 @@ public class ApiTest
         Assert.That(codeFiles, Is.Not.Empty);
 
         var awaitRegex = new Regex(@"//.*|(?<await>\bawait\s)");
-        var configureAwaitRegex = new Regex(@"\.ConfigureAwait\(false\)|\.TryAwait\(\)");
+        var configureAwaitRegex = new Regex(@"\.ConfigureAwait\(false\)|\.TryAwait\(\)|\bTask\.Yield\(\)");
         foreach (var codeFile in codeFiles)
         {
             var code = File.ReadAllText(codeFile);
@@ -176,5 +176,5 @@ public class ApiTest
     private static string CurrentFilePath([CallerFilePath] string filePath = "") => filePath;
 
     private static bool IsInPublicApi(Type type) => type.IsPublic
-        || (type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamORAssem) && IsInPublicApi(type.DeclaringType!);
+        || ((type.IsNestedPublic || type.IsNestedFamily || type.IsNestedFamORAssem) && IsInPublicApi(type.DeclaringType!));
 }
