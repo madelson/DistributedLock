@@ -182,7 +182,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
                     await Task.Yield();
                 }
             }
-            else if (_retryCount < 120)
+            else if (_retryCount < 160)
             {
                 await SyncViaAsync.Delay(TimeSpan.FromMilliseconds(1), cancellationToken).ConfigureAwait(false);
             }
