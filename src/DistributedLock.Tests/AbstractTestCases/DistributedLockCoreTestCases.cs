@@ -210,6 +210,8 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
             && typeof(TStrategy).ToString().Contains(typeof(TestingSystemDataSqlServerDb).ToString())
             && typeof(TLockProvider).ToString().Contains("Semaphore"))
         {
+            // Try to let the other tasks finish; otherwise teardown will fail because some connections are still in use
+            Assert.That(await Task.WhenAny(Task.WhenAll(tasks), timeout), Is.Not.SameAs(timeout), "Timed out!");
             Assert.Inconclusive("Inconclusive");
         }
 
