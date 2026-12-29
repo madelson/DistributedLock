@@ -32,7 +32,7 @@ internal readonly struct RedLockExtend
     {
         Invariant.Require(!SyncViaAsync.IsSynchronous, "should only be called from a background renewal thread which is async");
 
-        var incompleteTasks = new HashSet<Task>();
+        HashSet<Task> incompleteTasks = [];
         foreach (var kvp in this._tryAcquireOrRenewTasks.ToArray())
         {
             if (kvp.Value.IsCompleted)

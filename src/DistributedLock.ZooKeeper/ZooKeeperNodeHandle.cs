@@ -14,7 +14,7 @@ internal sealed class ZooKeeperNodeHandle : IDistributedSynchronizationHandle
     private readonly bool _shouldDeleteParent;
     private readonly Lazy<HandleLostState> _handleLostState;
 
-    private volatile bool _disposed;
+    private int _disposed;
 
     public ZooKeeperNodeHandle(ZooKeeperConnection connection, string nodePath, bool shouldDeleteParent)
     {
@@ -60,7 +60,7 @@ internal sealed class ZooKeeperNodeHandle : IDistributedSynchronizationHandle
         });
     }
 
-    public CancellationToken HandleLostToken => this._disposed ? throw this.ObjectDisposed() : this._handleLostState.Value.Token;
+    public CancellationToken HandleLostToken => Volatile.Read(ref this._disposed) != 0 ? throw this.ObjectDisposed() : this._handleLostState.Value.Token;
 
     public void Dispose() => this.DisposeSyncViaAsync();
 
@@ -70,8 +70,7 @@ internal sealed class ZooKeeperNodeHandle : IDistributedSynchronizationHandle
 
     private async Task InternalDisposeAsync()
     {
-        if (this._disposed) { return; }
-        this._disposed = true;
+        if (Interlocked.Exchange(ref this._disposed, 1) != 0) { return; }
 
         try
         {

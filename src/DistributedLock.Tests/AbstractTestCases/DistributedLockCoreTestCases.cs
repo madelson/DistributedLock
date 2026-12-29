@@ -104,6 +104,40 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
     }
 
     [Test]
+    [NonParallelizable] // timing-sensitive
+    public async Task TestConcurrentHandleDisposeDoesNotThrow([Values] bool async)
+    {
+        var @lock = this._lockProvider.CreateLock(nameof(TestConcurrentHandleDisposeDoesNotThrow));
+        var handle = await @lock.AcquireAsync(TimeSpan.FromSeconds(30));
+        _ = handle.HandleLostToken; // activate handle lost tracking if available
+
+        const int Threads = 16;
+        var barrier = new Barrier(Threads);
+        var tasks = Enumerable.Range(0, Threads)
+            .Select(_ => Task.Factory.StartNew(async () =>
+                {
+                    barrier.SignalAndWait();
+                    if (async)
+                    {
+                        await handle.DisposeAsync();
+                    }
+                    else
+                    {
+                        handle.Dispose();
+                    }
+                },
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default)
+            .Unwrap())
+            .ToArray();
+
+        var task = Task.WhenAll(tasks);
+        Assert.That(await task.TryWaitAsync(TimeSpan.FromSeconds(30)), Is.True);
+        Assert.DoesNotThrowAsync(() => task);
+    }
+
+    [Test]
     [NonParallelizable, Retry(tryCount: 3)] // timing-sensitive
     public async Task TestTimeouts()
     {
