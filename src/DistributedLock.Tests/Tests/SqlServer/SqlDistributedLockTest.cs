@@ -19,8 +19,6 @@ public class SqlDistributedLockTest
         Assert.DoesNotThrow(() => new SqlDistributedLock(new string('a', SqlDistributedLock.MaxNameLength), TestingSqlServerDb.DefaultConnectionString, exactName: true));
     }
 
-    [Test] public void TestFakeFail() => Assert.Fail("FAKE");
-
     [Test]
     public void TestGetSafeLockNameCompat()
     {
