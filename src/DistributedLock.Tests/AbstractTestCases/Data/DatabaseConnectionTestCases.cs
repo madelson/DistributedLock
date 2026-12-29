@@ -4,7 +4,7 @@ using NUnit.Framework;
 namespace Medallion.Threading.Tests.Data;
 
 public abstract class DatabaseConnectionTestCases<TDb>
-    where TDb : TestingPrimaryClientDb, new()
+    where TDb : TestingDb, new()
 {
     /// <summary>
     /// Reproduces the root cause of https://github.com/madelson/DistributedLock/issues/133
