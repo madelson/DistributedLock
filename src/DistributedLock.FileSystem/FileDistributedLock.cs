@@ -1,4 +1,5 @@
 ﻿using Medallion.Threading.Internal;
+using System.Security;
 
 namespace Medallion.Threading.FileSystem;
 
@@ -7,13 +8,6 @@ namespace Medallion.Threading.FileSystem;
 /// </summary>
 public sealed partial class FileDistributedLock : IInternalDistributedLock<FileDistributedLockHandle>
 {
-    /// <summary>
-    /// Since <see cref="UnauthorizedAccessException"/> can be thrown EITHER transiently or for permissions issues, we retry up to this many times
-    /// before we assume that the issue is non-transient. Empirically I've found this value to be reliable both locally and on AppVeyor (if there 
-    /// IS a problem there's little risk to trying more times because we'll eventually be failing hard).
-    /// </summary>
-    private const int MaxUnauthorizedAccessExceptionRetries = 1600;
-
     // These are not configurable currently because in the future we may want to change the implementation of FileDistributedLock
     // to leverage native methods which may allow for actual blocking. The values here reflect the idea that we expect file locks
     // to be used in cases where contention is rare
@@ -56,22 +50,22 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
     ValueTask<FileDistributedLockHandle?> IInternalDistributedLock<FileDistributedLockHandle>.InternalTryAcquireAsync(TimeoutValue timeout, CancellationToken cancellationToken) =>
         BusyWaitHelper.WaitAsync(
             state: this,
-            tryGetValue: (@this, token) => @this.TryAcquire(token).AsValueTask(),
+            tryGetValue: (@this, token) => @this.TryAcquireAsync(token),
             timeout: timeout,
             minSleepTime: MinBusyWaitSleepTime,
             maxSleepTime: MaxBusyWaitSleepTime,
             cancellationToken
         );
 
-    private FileDistributedLockHandle? TryAcquire(CancellationToken cancellationToken)
+    private async ValueTask<FileDistributedLockHandle?> TryAcquireAsync(CancellationToken cancellationToken)
     {
-        var retryCount = 0;
+        TransientFileSystemErrorRetryHelper? retryHelper = null;
 
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            this.EnsureDirectoryExists();
+            await this.EnsureDirectoryExistsAsync(cancellationToken).ConfigureAwait(false);
 
             FileStream lockFileStream;
             try
@@ -110,7 +104,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
 
                 // Frustratingly, this error can be thrown transiently due to concurrent creation/deletion. Initially assume
                 // that it is transient and just retry
-                if (CanRetryTransientFileSystemError(ref retryCount))
+                if (await (retryHelper ??= new()).CanRetryAsync(cancellationToken).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -131,9 +125,9 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
         }
     }
 
-    private void EnsureDirectoryExists()
+    private async ValueTask EnsureDirectoryExistsAsync(CancellationToken cancellationToken)
     {
-        var retryCount = 0;
+        TransientFileSystemErrorRetryHelper? retryHelper = null;
 
         while (true)
         {
@@ -150,7 +144,7 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
                 // shown that in race conditions we can see IOException as well, presumably because there is some period during
                 // directory creation where it presents as a file.
                 if (ex is UnauthorizedAccessException or IOException
-                    && CanRetryTransientFileSystemError(ref retryCount))
+                    && await (retryHelper ??= new()).CanRetryAsync(cancellationToken).ConfigureAwait(false))
                 {
                     continue;
                 }
@@ -160,12 +154,42 @@ public sealed partial class FileDistributedLock : IInternalDistributedLock<FileD
         }
     }
 
-    private static bool CanRetryTransientFileSystemError(ref int retryCount)
+    private sealed class TransientFileSystemErrorRetryHelper
     {
-        if (retryCount >= MaxUnauthorizedAccessExceptionRetries) { return false; }
+        private int _retryCount;
 
-        ++retryCount;
+        public async ValueTask<bool> CanRetryAsync(CancellationToken cancellationToken)
+        {
+            // Since UnauthorizedAccessException can be thrown EITHER transiently or for permissions issues, we retry a bounded number of
+            // times, escalating from spinning to yielding to sleeping, before we assume that the issue is non-transient.
+            // The retry counts are hand-tuned based on what works reliably in CI
 
-        return true;
+            if (this._retryCount < 40 && Environment.ProcessorCount > 1)
+            {
+                // retry immediately (spin)
+            }
+            else if (this._retryCount < 80)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (SyncViaAsync.IsSynchronous)
+                {
+                    // loosely based on SpinWait's Sleep0EveryHowManyYield
+                    if (this._retryCount % 5 == 0) { Thread.Sleep(0); }
+                    else { Thread.Yield(); }
+                }
+                else
+                {
+                    await Task.Yield();
+                }
+            }
+            else if (_retryCount < 160)
+            {
+                await SyncViaAsync.Delay(TimeSpan.FromMilliseconds(1), cancellationToken).ConfigureAwait(false);
+            }
+            else { return false; }
+
+            ++this._retryCount;
+            return true;
+        }
     }
 }

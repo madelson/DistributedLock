@@ -1,6 +1,7 @@
 ﻿using Medallion.Threading.Internal;
 using NUnit.Framework;
 using System.Data;
+using Medallion.Threading.Internal.Data;
 using System.Data.Common;
 using System.Reflection;
 
@@ -23,7 +24,7 @@ public abstract class TestingDb
     {
         return this.ApplicationName = DistributedLockHelpers.ToSafeName(
             // note: due to retries, we incorporate a GUID here to ensure that we have a fresh connection pool
-            $"{(baseName.Length > 0 ? baseName + "_" : string.Empty)}{TestContext.CurrentContext.Test.FullName}_{TargetFramework.Current}_{Guid.NewGuid()}",
+            $"{(baseName.Length > 0 ? baseName + "_" : string.Empty)}{TestHelper.UniqueName}_{Guid.NewGuid()}",
             maxNameLength: this.MaxApplicationNameLength,
             s => s
         );
@@ -84,5 +85,7 @@ public enum TransactionSupport
 /// </summary>
 public abstract class TestingPrimaryClientDb : TestingDb 
 {
+    internal abstract DatabaseConnection CreateDatabaseConnection();
+
     public abstract Task KillSessionsAsync(string applicationName, DateTimeOffset? idleSince = null);
 }

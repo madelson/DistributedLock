@@ -13,9 +13,10 @@ public class ZooKeeperSetUpFixture
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        if (Environment.GetEnvironmentVariable("APPVEYOR") != null)
+        if (Environment.GetEnvironmentVariable("APPVEYOR") != null
+            || (TestHelper.IsCi && !TestHelper.RunIntegrationTests))
         {
-            Console.WriteLine("Running on AppVeyor; will not attempt to launch ZooKeeper");
+            Console.WriteLine("Running in CI without integration-test opt-in; will not attempt to launch ZooKeeper");
         }
         else if (IsZooKeeperRunning())
         {

@@ -1,5 +1,6 @@
 ﻿using Medallion.Shell;
 using StackExchange.Redis;
+using System.Runtime.InteropServices;
 
 namespace Medallion.Threading.Tests.Redis;
 
@@ -30,7 +31,10 @@ internal class RedisServer
         {
             this.Port = port ?? Enumerable.Range(MinDynamicPort, count: MaxDynamicPort - MinDynamicPort + 1)
                 .First(p => !ActiveServersByPort.ContainsKey(p));
-            this._command = Command.Run(WslPath.Value, ["redis-server", "--port", this.Port], options: o => o.StartInfo(si => si.RedirectStandardInput = false))
+            var isWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+            var command = isWindows ? WslPath.Value : "redis-server";
+            var arguments = isWindows ? new[] { "redis-server", "--port", this.Port.ToString() } : new[] { "--port", this.Port.ToString() };
+            this._command = Command.Run(command, arguments, options: o => o.StartInfo(si => si.RedirectStandardInput = false))
                 .RedirectTo(Console.Out)
                 .RedirectStandardErrorTo(Console.Error);
             ActiveServersByPort.Add(this.Port, this);

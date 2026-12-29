@@ -15,6 +15,7 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
     {
         cancellationToken.ThrowIfCancellationRequested();
         string? markerTableName;
+        bool holdsTicket;
 
         // when we aren't supporting cancellation, we can use a simplified one-step algorithm. We treat a timeout of
         // zero in the same way: since there is no blocking, we don't need to bother with explicit cancellation support
@@ -23,6 +24,7 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
             using var command = CreateTextCommand(connection, operationTimeout: timeout);
             command.SetCommandText(AcquireNonCancelableQuery.Value);
             this.AddCommonParameters(command, resourceName, timeout: timeout);
+            AddHoldsTicketParameter(command);
             await command.ExecuteNonQueryAsync(CancellationToken.None).ConfigureAwait(false);
             return await ProcessAcquireResultAsync(command.Parameters, timeout, cancellationToken, out markerTableName, out var ticketLockName).ConfigureAwait(false)
                 ? new Cookie(ticket: ticketLockName!, markerTable: markerTableName!)
@@ -35,18 +37,22 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
         {
             command.SetCommandText(AcquireCancelablePreambleQuery.Value);
             this.AddCommonParameters(command, resourceName);
+            var holdsTicketParameter = AddHoldsTicketParameter(command);
             // preamble is non-cancelable
             await command.ExecuteNonQueryAsync(CancellationToken.None).ConfigureAwait(false);
             if (await ProcessAcquireResultAsync(command.Parameters, timeout, cancellationToken, out markerTableName, out var ticketLockName).ConfigureAwait(false))
             {
                 return new Cookie(ticket: ticketLockName!, markerTable: markerTableName!);
             }
+
+            holdsTicket = holdsTicketParameter.Value is true;
         }
 
         using (var command = CreateTextCommand(connection, operationTimeout: timeout))
         {
             command.SetCommandText(AcquireCancelableQuery.Value);
             this.AddCommonParameters(command, resourceName, timeout: timeout, markerTableName: markerTableName);
+            AddHoldsTicketParameter(command, holdsTicket);
             try
             {
                 // see comments around disallowAsyncCancellation for why we pass this flag
@@ -156,6 +162,16 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
         return command;
     }
 
+    private static IDbDataParameter AddHoldsTicketParameter(DatabaseCommand command, bool? value = null)
+    {
+        var parameter = command.AddParameter(HoldsTicketParameter, value, type: DbType.Boolean);
+        if (value is null)
+        {
+            parameter.Direction = ParameterDirection.Output;
+        }
+        return parameter;
+    }
+
     private void AddCommonParameters(DatabaseCommand command, string semaphoreName, TimeoutValue? timeout = null, string? markerTableName = null, string? ticketLockName = null)
     {
         command.AddParameter(SemaphoreNameParameter, semaphoreName);
@@ -255,6 +271,7 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
         TimeoutMillisParameter = "timeoutMillis",
         MarkerTableNameParameter = "markerTableName",
         TicketLockNameParameter = "ticketLockName",
+        HoldsTicketParameter = "holdsTicket",
         LockResultVariable = "lockResult",
         LockScopeVariable = "lockScope",
         PreambleLockNameVariable = "preambleLock",
@@ -322,10 +339,14 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
                 {C/* First, we determine the number of existing waiters/holders so we know whether we will have to block or not.
                  At the same time, we determine a value for our marker table which has not been chosen yet. This value is 1 greater
                  than the greatest value that exists so far, so it can be > the count. The expression for determining this value is
-                 somewhat complex. We are looking at table names like ##[sem name][spid][separator][value] and parsing out value. */}
+                 somewhat complex. We are looking at table names like ##[sem name][spid][separator][value] and parsing out value.
+                 
+                 We also determine whether this session already holds (or is waiting on) a ticket of this semaphore i.e. a marker with our spid
+                 already exists. Note that our semaphore safe names ensure that this parsing is unambiguous because of the standard suffix */}
                 DECLARE @waiterNumber INT, @waiterCount INT
                 SELECT TOP 1 @waiterNumber = ISNULL(MAX(CAST(SUBSTRING(name, CHARINDEX('{SpidCountSeparator}', name, LEN(@{SemaphoreNameParameter})) + 1, LEN(name)) AS INT) + 1), 0),
-                    @waiterCount = COUNT(*)
+                    @waiterCount = COUNT(*),
+                    @{HoldsTicketParameter} = CASE WHEN COUNT(CASE WHEN name LIKE '##' + @{SemaphoreNameParameter} + CAST(@@SPID AS NVARCHAR(MAX)) + '{SpidCountSeparator}%' THEN 1 END) > 0 THEN 1 ELSE 0 END
                 {C/* The NOLOCK here is important: otherwise we'll be blocked by trying to read entries for marker tables created in transactions that aren't committed */}
                 FROM tempdb.sys.tables WITH(NOLOCK)
                 {C/* Prefix search here is important since it uses an index. We don't need escaping because we bound the name to use a fixed character set */}
@@ -363,9 +384,16 @@ internal sealed class SqlSemaphore(int maxCount) : IDbSynchronizationStrategy<Sq
     {
         return $@" 
                 {C/* The next step is to do a busy wait on all ticket locks. For fairness and to reduce resource usage, 
-                 use a "busy wait lock" to permit only one thread to busy wait at a time. */}
-                EXEC @{LockResultVariable} = sys.sp_getapplock @{BusyWaitLockNameVariable}, 'Exclusive', @{LockScopeVariable}, @{TimeoutMillisParameter}
-                IF @{LockResultVariable} < 0 GOTO CODA
+                 use a "busy wait lock" to permit only one thread to busy wait at a time. We skip this for sessions that already hold a ticket: 
+                 if such a session blocked on the busy wait lock while the busy waiter was waiting on one of its tickets, SQL Server would see a 
+                 deadlock cycle that isn't real (the busy waiter can still take another ticket). Without the lock, a session holding tickets only has
+                 ticket-to-ticket wait edges, so any cycle SQL Server detects is among ticket holders that are all waiting on each other. Sessions
+                 that hold no tickets can't be part of a cycle, so they can safely queue on the busy wait lock. */}
+                IF ISNULL(@{HoldsTicketParameter}, 0) = 0
+                BEGIN
+                    EXEC @{LockResultVariable} = sys.sp_getapplock @{BusyWaitLockNameVariable}, 'Exclusive', @{LockScopeVariable}, @{TimeoutMillisParameter}
+                    IF @{LockResultVariable} < 0 GOTO CODA
+                END
 
                 DECLARE @expiry DATETIME2 = CASE WHEN @{TimeoutMillisParameter} < 0 THEN NULL ELSE DATEADD(ms, @{TimeoutMillisParameter}, SYSUTCDATETIME()) END
                 WHILE 1 = 1

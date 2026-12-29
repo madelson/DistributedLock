@@ -202,7 +202,7 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
         var timeout = Task.Delay(TimeSpan.FromSeconds(30));
 
         var completed = await Task.WhenAny(Task.WhenAll(tasks), failure.Task, timeout);
-        Assert.That(completed, Is.Not.SameAs(failure.Task), $"Failed with {(failure.Task.IsFaulted ? failure.Task.Exception!.ToString() : null)}");
+        Assert.That(completed, Is.Not.SameAs(failure.Task), $"Failed with {(failure.Task.IsFaulted ? failure.Task.Exception!.ToString() : null)} ({this.GetType()})");
         Assert.That(completed, Is.Not.SameAs(timeout), $"Timed out! (only {tasks.Count(t => t.IsCompleted)}/{taskCount} completed)");
 
         tasks.ForEach(t => t.Result.ShouldEqual(0));
