@@ -31,7 +31,7 @@ internal static class TestHelper
     {
         if (!task.IsCompleted)
         {
-            using var timeoutTask = new TimeoutTask(timeout, CancellationToken.None);
+            using TimeoutTask timeoutTask = new(timeout, CancellationToken.None);
             if (await Task.WhenAny(task, timeoutTask.Task) != task)
             {
                 return false;
