@@ -37,12 +37,19 @@ internal readonly struct RedLockExtend
         {
             if (kvp.Value.IsCompleted)
             {
-                incompleteTasks.Add(
-                    this._tryAcquireOrRenewTasks[kvp.Key] = Helpers.SafeCreateTask(
-                        state => state.primitive.TryExtendAsync(state.database), 
-                        (primitive: this._primitive, database: kvp.Key)
-                    )
+                var renewTask = Helpers.SafeCreateTask(
+                    state => state.primitive.TryExtendAsync(state.database),
+                    (primitive: this._primitive, database: kvp.Key)
                 );
+                // The timeout, cancellation, or a quorum may finish before this task. Observe its
+                // fault even if no later renewal or release ever awaits it.
+                _ = renewTask.ContinueWith(
+                    static task => { _ = task.Exception; },
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default
+                );
+                incompleteTasks.Add(this._tryAcquireOrRenewTasks[kvp.Key] = renewTask);
             }
             else
             {
