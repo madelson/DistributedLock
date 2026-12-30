@@ -15,6 +15,9 @@ public class SqlDistributedLockTest
         Assert.Catch<ArgumentNullException>(() => new SqlDistributedLock("a", default(string)!));
         Assert.Catch<ArgumentNullException>(() => new SqlDistributedLock("a", default(IDbTransaction)!));
         Assert.Catch<ArgumentNullException>(() => new SqlDistributedLock("a", default(IDbConnection)!));
+#if NET7_0_OR_GREATER
+        Assert.Catch<ArgumentNullException>(() => new SqlDistributedLock("a", default(System.Data.Common.DbDataSource)!));
+#endif
         Assert.Catch<FormatException>(() => new SqlDistributedLock(new string('a', SqlDistributedLock.MaxNameLength + 1), TestingSqlServerDb.DefaultConnectionString, exactName: true));
         Assert.DoesNotThrow(() => new SqlDistributedLock(new string('a', SqlDistributedLock.MaxNameLength), TestingSqlServerDb.DefaultConnectionString, exactName: true));
     }
