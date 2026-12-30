@@ -424,7 +424,9 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
         await ManagedFinalizerQueue.Instance.FinalizeAsync();
         this._lockProvider.Strategy.PerformAdditionalCleanupForHandleAbandonment();
 
-        using var handle = this._lockProvider.CreateLock(LockName).TryAcquire();
+        // Use a timeout since some strategies (e.g. external connections) release the lock only once the
+        // server finishes tearing down the closed session, which happens asynchronously
+        using var handle = this._lockProvider.CreateLock(LockName).TryAcquire(TimeSpan.FromSeconds(10));
         Assert.That(handle, Is.Not.Null, this.GetType().Name);
     }
 

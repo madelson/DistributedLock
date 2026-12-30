@@ -110,4 +110,8 @@ public sealed class TestingSystemDataSqlServerDb : TestingDb, ITestingSqlServerD
     public override IsolationLevel GetIsolationLevel(DbConnection connection) => new TestingSqlServerDb().GetIsolationLevel(connection);
 
     public override DbConnection CreateConnection() => new System.Data.SqlClient.SqlConnection(this.ConnectionStringBuilder.ConnectionString);
+
+    internal override DatabaseConnection CreateDatabaseConnection() => new SqlDatabaseConnection(this.CreateConnection(), isExternallyOwned: false);
+
+    public override Task KillSessionsAsync(string applicationName, DateTimeOffset? idleSince) => new TestingSqlServerDb().KillSessionsAsync(applicationName, idleSince);
 }

@@ -48,6 +48,10 @@ public abstract class TestingDb
 
     public abstract DbConnection CreateConnection();
 
+    internal abstract DatabaseConnection CreateDatabaseConnection();
+
+    public abstract Task KillSessionsAsync(string applicationName, DateTimeOffset? idleSince = null);
+
     public void ClearPool(DbConnection connection)
     {
         var clearPoolMethod = connection.GetType().GetMethod("ClearPool", BindingFlags.Public | BindingFlags.Static);
@@ -85,7 +89,4 @@ public enum TransactionSupport
 /// </summary>
 public abstract class TestingPrimaryClientDb : TestingDb 
 {
-    internal abstract DatabaseConnection CreateDatabaseConnection();
-
-    public abstract Task KillSessionsAsync(string applicationName, DateTimeOffset? idleSince = null);
 }
