@@ -1,4 +1,4 @@
-﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal;
 using StackExchange.Redis;
 
 namespace Medallion.Threading.Redis.RedLock;
@@ -51,6 +51,7 @@ internal readonly struct RedLockRelease(
                     }
                     else
                     {
+                        RedLockHelper.ObserveException(tryAcquireOrRenewTask); // see #287
                         try
                         {
                             if (isSynchronous) { primitive.Release(db, fireAndForget: false); }

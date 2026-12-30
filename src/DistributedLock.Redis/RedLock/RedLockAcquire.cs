@@ -1,4 +1,4 @@
-﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal;
 using StackExchange.Redis;
 using System.Diagnostics;
 
@@ -71,6 +71,7 @@ internal readonly struct RedLockAcquire
                     // otherwise, unless we know we failed to acquire, do a release
                     else if (!RedLockHelper.ReturnedFalse(kvp.Value))
                     {
+                        RedLockHelper.ObserveException(kvp.Value); // see #287
                         if (isSynchronous)
                         {
                             try { primitive.Release(kvp.Key, fireAndForget: true); }

@@ -1,4 +1,4 @@
-﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal;
 using StackExchange.Redis;
 
 namespace Medallion.Threading.Redis.RedLock;
@@ -35,21 +35,16 @@ internal readonly struct RedLockExtend
         HashSet<Task> incompleteTasks = [];
         foreach (var kvp in this._tryAcquireOrRenewTasks.ToArray())
         {
-            if (kvp.Value.IsCompleted)
+            if (kvp.Value.IsCompleted
+                // don't bother to attempt extend if we know the acquire failed. In theory we could go back and attempt
+                // an acquire in that case, but that feels like overkill
+                && !RedLockHelper.ReturnedFalse(kvp.Value))
             {
-                var renewTask = Helpers.SafeCreateTask(
+                RedLockHelper.ObserveException(kvp.Value); // see #287
+                incompleteTasks.Add(this._tryAcquireOrRenewTasks[kvp.Key] = Helpers.SafeCreateTask(
                     state => state.primitive.TryExtendAsync(state.database),
                     (primitive: this._primitive, database: kvp.Key)
-                );
-                // The timeout, cancellation, or a quorum may finish before this task. Observe its
-                // fault even if no later renewal or release ever awaits it.
-                _ = renewTask.ContinueWith(
-                    static task => { _ = task.Exception; },
-                    CancellationToken.None,
-                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-                    TaskScheduler.Default
-                );
-                incompleteTasks.Add(this._tryAcquireOrRenewTasks[kvp.Key] = renewTask);
+                ));
             }
             else
             {
