@@ -1,4 +1,4 @@
-﻿using Medallion.Threading.Internal;
+using Medallion.Threading.Internal;
 using StackExchange.Redis;
 using System.Diagnostics;
 
@@ -42,16 +42,18 @@ internal static class RedLockHelper
 
     public static void FireAndForgetReleaseUponCompletion(IRedLockReleasableSynchronizationPrimitive primitive, IDatabase database, Task<bool> acquireOrRenewTask)
     {
+        // don't clean up if we know we failed
         if (ReturnedFalse(acquireOrRenewTask)) { return; }
 
         acquireOrRenewTask.ContinueWith(static async (t, state) =>
             {
                 // don't clean up if we know we failed
-                if (!ReturnedFalse(t))
-                {
-                    var (primitive, database) = (Tuple<IRedLockReleasableSynchronizationPrimitive, IDatabase>)state;
-                    await primitive.ReleaseAsync(database, fireAndForget: true).ConfigureAwait(false);
-                }
+                if (ReturnedFalse(t)) { return; }
+
+                ObserveException(t); // see #287
+
+                var (primitive, database) = (Tuple<IRedLockReleasableSynchronizationPrimitive, IDatabase>)state;
+                await primitive.ReleaseAsync(database, fireAndForget: true).ConfigureAwait(false);
             },
             state: Tuple.Create(primitive, database)
         );
@@ -61,4 +63,15 @@ internal static class RedLockHelper
         CommandFlags.DemandMaster | (fireAndForget ? CommandFlags.FireAndForget : CommandFlags.None);
 
     public static async Task<bool> AsBooleanTask(this Task<RedisResult> redisResultTask) => (bool)await redisResultTask.ConfigureAwait(false);
+
+    /// <summary>
+    /// Provided a completed task, ensures that it won't be reported to <see cref="TaskScheduler.UnobservedTaskException"/>.
+    /// 
+    /// See #287
+    /// </summary>
+    public static void ObserveException(Task task)
+    {
+        Invariant.Require(task.IsCompleted);
+        if (task.IsFaulted) { _ = task.Exception; }
+    }
 }
