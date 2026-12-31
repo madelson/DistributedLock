@@ -1,21 +1,21 @@
 version: 1.0.{build}
 
 image:
-  # Ubuntu2204 needed for .NET 8 for now (see https://www.appveyor.com/docs/linux-images-software/)
+  # Ubuntu2204 needed for .NET 10 for now (see https://www.appveyor.com/docs/linux-images-software/)
   - Ubuntu2204
-  - Visual Studio 2022
+  - Visual Studio 2026
 
 build_script:
   - dotnet build src/DistributedLock.sln -c Release
   
 test_script:
-  - dotnet test src/DistributedLock.sln -c Release -f net8.0 --no-build --filter TestCategory=CI
+  - dotnet test src/DistributedLock.sln -c Release -f net10.0 --no-build --filter TestCategory=CI
 
 for: 
   - 
     matrix: 
       only: 
         - 
-          image: "Visual Studio 2022"
+          image: "Visual Studio 2026"
     test_script:
       - dotnet test src/DistributedLock.sln -c Release --no-build --filter "TestCategory=CI|TestCategory=CIWindows"
