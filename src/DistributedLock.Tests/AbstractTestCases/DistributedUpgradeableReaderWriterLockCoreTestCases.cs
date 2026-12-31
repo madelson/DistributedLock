@@ -12,6 +12,13 @@ public abstract class DistributedUpgradeableReaderWriterLockCoreTestCases<TLockP
     [TearDown] public void TearDown() => this._lockProvider.Dispose();
 
     [Test]
+    public void TestArgumentValidation()
+    {
+        Assert.Throws<ArgumentNullException>(() => this._lockProvider.CreateReaderWriterLockWithExactName(null!));
+        Assert.Throws<ArgumentNullException>(() => this._lockProvider.CreateUpgradeableReaderWriterLockWithExactName(null!));
+    }
+
+    [Test]
     public void TestMultipleReadersSingleWriter()
     {
         IDistributedUpgradeableReaderWriterLock Lock() =>
