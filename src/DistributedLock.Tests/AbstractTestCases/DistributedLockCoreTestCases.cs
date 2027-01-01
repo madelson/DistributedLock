@@ -80,7 +80,7 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
     [Test]
     public void TestArgumentValidation()
     {
-        Assert.Throws<ArgumentNullException>(() => this._lockProvider.CreateLockWithExactName(null!));
+        Assert.Throws<ArgumentNullException>(() => this._lockProvider.CreateLockWithExactName(null!), this.GetType().ToString());
     }
 
     [Test]
