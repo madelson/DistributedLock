@@ -14,6 +14,13 @@ public sealed class TestingPostgresDistributedLockProvider<TStrategy> : TestingL
                     connectionString, 
                     ToPostgresOptions(options)
                 ),
+#if NET7_0_OR_GREATER
+                (dataSource, options) => new PostgresDistributedLock(
+                    new PostgresAdvisoryLockKey(name, allowHashing: false),
+                    dataSource,
+                    ToPostgresOptions(options)
+                ),
+#endif
                 connection => new PostgresDistributedLock(new PostgresAdvisoryLockKey(name, allowHashing: false), connection),
                 transaction => new PostgresDistributedLock(new PostgresAdvisoryLockKey(name, allowHashing: false), transaction.Connection!)
         );
@@ -40,6 +47,14 @@ public sealed class TestingPostgresDistributedReaderWriterLockProvider<TStrategy
                         connectionString, 
                         TestingPostgresDistributedLockProvider<TStrategy>.ToPostgresOptions(options)
                     ),
+#if NET7_0_OR_GREATER
+                (dataSource, options) =>
+                    new PostgresDistributedReaderWriterLock(
+                        new PostgresAdvisoryLockKey(name, allowHashing: false),
+                        dataSource,
+                        TestingPostgresDistributedLockProvider<TStrategy>.ToPostgresOptions(options)
+                    ),
+#endif
                 connection => new PostgresDistributedReaderWriterLock(new PostgresAdvisoryLockKey(name, allowHashing: false), connection),
                 transaction => new PostgresDistributedReaderWriterLock(new PostgresAdvisoryLockKey(name, allowHashing: false), transaction.Connection!)
             );

@@ -22,7 +22,7 @@ public sealed class TestingCompositeDistributedSemaphoreProvider : TestingSemaph
     public override string GetSafeName(string name) => name ?? throw new ArgumentNullException(nameof(name));
 }
 
-public sealed class TestingCompositeReaderWriterLockProvider : TestingReaderWriterLockProvider<TestingConnectionMultiplexingSynchronizationStrategy<TestingPostgresDb>>
+public sealed class TestingCompositeReaderWriterLockProvider : TestingReaderWriterLockProvider<TestingConnectionStringMultiplexingSynchronizationStrategy<TestingPostgresDb>>
 {
     public override IDistributedReaderWriterLock CreateReaderWriterLockWithExactName(string name) =>
         this.Strategy.GetConnectionOptions()
@@ -30,7 +30,10 @@ public sealed class TestingCompositeReaderWriterLockProvider : TestingReaderWrit
                 fromConnectionString: (connectionString, options) => new TestingCompositePostgresReaderWriterLock(
                     name,
                     connectionString,
-                    TestingPostgresDistributedLockProvider<TestingConnectionMultiplexingSynchronizationStrategy<TestingPostgresDb>>.ToPostgresOptions(options)),
+                    TestingPostgresDistributedLockProvider<TestingConnectionStringMultiplexingSynchronizationStrategy<TestingPostgresDb>>.ToPostgresOptions(options)),
+#if NET7_0_OR_GREATER
+                fromDataSource: (_, _) => throw new Exception(),
+#endif
                 fromConnection: _ => throw new Exception(),
                 fromTransaction: _ => throw new Exception());
 

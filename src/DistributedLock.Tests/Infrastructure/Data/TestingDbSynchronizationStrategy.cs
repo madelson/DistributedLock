@@ -1,4 +1,5 @@
-﻿using System.Data.Common;
+﻿using System.Collections.Concurrent;
+using System.Data.Common;
 
 namespace Medallion.Threading.Tests.Data;
 
@@ -27,14 +28,23 @@ public abstract class TestingDbSynchronizationStrategy<TDb> : TestingDbSynchroni
 
     public new TDb Db => (TDb)base.Db;
 
+    /// <summary>
+    /// Clears the connection pool for the current <see cref="TestingDb.ConnectionString"/>. Should only be called when
+    /// <see cref="TestingDb.SetUniqueApplicationName(string)"/> has been used so that other tests aren't affected.
+    /// </summary>
+    public virtual void ClearPool()
+    {
+        using var connection = this.Db.CreateConnection();
+        this.Db.ClearPool(connection);
+    }
+
     public override void Dispose()
     {
         // if we have a uniquely-named connection, clear it's pool to avoid "leaking" connections into pools we'll never
         // use again
         if (!Equals(this.Db.ApplicationName, new TDb().ApplicationName))
         {
-            using var connection = this.Db.CreateConnection();
-            this.Db.ClearPool(connection);
+            this.ClearPool();
         }
 
         base.Dispose();
@@ -49,6 +59,13 @@ public abstract class TestingConnectionStringSynchronizationStrategy<TDb> : Test
     protected abstract bool? UseMultiplexingNotTransaction { get; }
     public TimeSpan? KeepaliveCadence { get; set; }
 
+#if NET7_0_OR_GREATER
+    /// <summary>
+    /// If non-null, locks will be created using the <see cref="DbDataSource"/> rather than the connection string
+    /// </summary>
+    protected virtual DbDataSource? GetDataSource() => null;
+#endif
+
     public sealed override TestingDbConnectionOptions GetConnectionOptions() =>
         new()
         { 
@@ -56,6 +73,9 @@ public abstract class TestingConnectionStringSynchronizationStrategy<TDb> : Test
             ConnectionStringUseMultiplexing = this.UseMultiplexingNotTransaction == true,
             ConnectionStringUseTransaction = this.UseMultiplexingNotTransaction == false,
             ConnectionStringKeepaliveCadence = this.KeepaliveCadence,
+#if NET7_0_OR_GREATER
+            DataSource = this.GetDataSource(),
+#endif
         };
 
     public sealed override IDisposable? PrepareForHandleLost() => 
@@ -83,10 +103,45 @@ public abstract class TestingConnectionStringSynchronizationStrategy<TDb> : Test
     }
 }
 
-public sealed class TestingConnectionMultiplexingSynchronizationStrategy<TDb> : TestingConnectionStringSynchronizationStrategy<TDb>
+public abstract class TestingConnectionMultiplexingSynchronizationStrategy<TDb> : TestingConnectionStringSynchronizationStrategy<TDb>
     where TDb : TestingPrimaryClientDb, new()
 {
-    protected override bool? UseMultiplexingNotTransaction => true;
+    protected sealed override bool? UseMultiplexingNotTransaction => true;
+}
+
+public sealed class TestingConnectionStringMultiplexingSynchronizationStrategy<TDb> : TestingConnectionMultiplexingSynchronizationStrategy<TDb>
+    where TDb : TestingPrimaryClientDb, new()
+{
+}
+
+/// <summary>
+/// Like <see cref="TestingConnectionStringMultiplexingSynchronizationStrategy{TDb}"/>, but connects via DbDataSource. On .NET Framework, 
+/// where DbDataSource is not available, this falls back to using the connection string.
+/// </summary>
+public sealed class TestingDataSourceMultiplexingSynchronizationStrategy<TDb> : TestingConnectionMultiplexingSynchronizationStrategy<TDb>
+    where TDb : TestingPrimaryClientDb, new()
+{
+#if NET7_0_OR_GREATER
+    /// <summary>
+    /// Multiplexing pools are keyed by <see cref="DbDataSource"/> reference, so we must share instances in order for 
+    /// locks with the same connection string to be able to share connections
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, DbDataSource> DataSourcesByConnectionString = new();
+
+    protected override DbDataSource GetDataSource() =>
+        DataSourcesByConnectionString.GetOrAdd(this.Db.ConnectionString, _ => this.Db.CreateDataSource());
+
+    public override void ClearPool()
+    {
+        // a data source can have its own pool which isn't reachable via the provider's ClearPool() method; disposing clears it
+        if (DataSourcesByConnectionString.TryRemove(this.Db.ConnectionString, out var dataSource))
+        {
+            dataSource.Dispose();
+        }
+
+        base.ClearPool();
+    }
+#endif
 }
 
 public sealed class TestingOwnedConnectionSynchronizationStrategy<TDb> : TestingConnectionStringSynchronizationStrategy<TDb>

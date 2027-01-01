@@ -57,6 +57,22 @@ public sealed class TestingOracleDb : TestingPrimaryClientDb
 
     public override DbConnection CreateConnection() => OracleDatabaseConnection.CreateConnection(this.As<TestingDb>().ConnectionString);
 
+#if NET7_0_OR_GREATER
+    public override DbDataSource CreateDataSource() =>
+        this.ApplicationName.Length > 0 ? new ApplicationNameDataSource(this.ConnectionString) : base.CreateDataSource();
+
+    /// <summary>
+    /// Used when we have an application name, since Oracle's built-in <see cref="DbDataSource"/> won't understand
+    /// <see cref="OracleDatabaseConnection.ApplicationNameIndicatorPrefix"/>
+    /// </summary>
+    private sealed class ApplicationNameDataSource(string connectionString) : DbDataSource
+    {
+        public override string ConnectionString => connectionString;
+
+        protected override DbConnection CreateDbConnection() => OracleDatabaseConnection.CreateConnection(connectionString);
+    }
+#endif
+
     public override IsolationLevel GetIsolationLevel(DbConnection connection)
     {
         // After briefly trying the various approaches mentioned on https://stackoverflow.com/questions/10711204/how-to-check-isoloation-level
