@@ -16,7 +16,7 @@ internal
         _handleLostSource = new();
 
     private readonly ILeaseHandle _leaseHandle;
-    private readonly Task _monitoringTask;
+    private Task? _monitoringTask;
     private Task? _cancellationTask;
 
     public LeaseMonitor(ILeaseHandle leaseHandle)
@@ -33,14 +33,17 @@ internal
 
     public async ValueTask DisposeAsync()
     {
+        // thread-safe idempotency (see #316)
+        if (Interlocked.Exchange(ref this._monitoringTask, null) is not { } monitoringTask)
+        {
+            return;
+        }
+
         try
         {
-            if (!this._disposalSource.IsCancellationRequested) // idempotent
-            {
-                this._disposalSource.Cancel();
-            }
+            this._disposalSource.Cancel();
 
-            await this._monitoringTask.AwaitSyncOverAsync().ConfigureAwait(false);
+            await monitoringTask.AwaitSyncOverAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -58,7 +61,7 @@ internal
 
     private static Task CreateMonitoringLoopTask(WeakReference<LeaseMonitor> weakMonitor, TimeoutValue monitoringCadence, CancellationToken disposalToken)
     {
-        return Task.Run(() => MonitoringLoop());
+        return Task.Run(MonitoringLoop);
 
         async Task MonitoringLoop()
         {
@@ -107,7 +110,7 @@ internal
         }
 
         // offload cancel to a background thread to avoid hangs or errors
-        void OnHandleLost() => monitor._cancellationTask = Task.Run(() => monitor._handleLostSource.Cancel());
+        void OnHandleLost() => monitor._cancellationTask = monitor._handleLostSource.CancelAsync();
     }
 
     private async Task<LeaseState> CheckLeaseAsync()

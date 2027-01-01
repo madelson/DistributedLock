@@ -12,6 +12,8 @@ public class RedisDistributedSynchronizationProviderTest
         Assert.Throws<ArgumentNullException>(() => new RedisDistributedSynchronizationProvider(default(IDatabase)!));
         Assert.Throws<ArgumentNullException>(() => new RedisDistributedSynchronizationProvider(default(IEnumerable<IDatabase>)!));
         Assert.Throws<ArgumentNullException>(() => new RedisDistributedSynchronizationProvider(new[] { default(IDatabase)! }));
+        Assert.Throws<ArgumentNullException>(() => new RedisDistributedSynchronizationProvider(
+            new[] { default(IDatabase)! }.AsEnumerable()));
         Assert.Throws<ArgumentException>(() => new RedisDistributedSynchronizationProvider(Array.Empty<IDatabase>()));
     }
 

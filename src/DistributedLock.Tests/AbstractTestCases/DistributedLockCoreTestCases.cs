@@ -78,6 +78,12 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
     }
 
     [Test]
+    public void TestArgumentValidation()
+    {
+        Assert.Throws<ArgumentNullException>(() => this._lockProvider.CreateLockWithExactName(null!), this.GetType().ToString());
+    }
+
+    [Test]
     public void TestBadArguments()
     {
         var @lock = this._lockProvider.CreateLock(nameof(TestBadArguments));
@@ -101,6 +107,40 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
         var handle2 = @lock.Acquire(TimeSpan.FromSeconds(30));
         Assert.DoesNotThrow(handle.Dispose);
         Assert.DoesNotThrow(handle2.Dispose);
+    }
+
+    [Test]
+    [NonParallelizable] // timing-sensitive
+    public async Task TestConcurrentHandleDisposeDoesNotThrow([Values] bool async)
+    {
+        var @lock = this._lockProvider.CreateLock(nameof(TestConcurrentHandleDisposeDoesNotThrow));
+        var handle = await @lock.AcquireAsync(TimeSpan.FromSeconds(30));
+        _ = handle.HandleLostToken; // activate handle lost tracking if available
+
+        const int Threads = 16;
+        var barrier = new Barrier(Threads);
+        var tasks = Enumerable.Range(0, Threads)
+            .Select(_ => Task.Factory.StartNew(async () =>
+                {
+                    barrier.SignalAndWait();
+                    if (async)
+                    {
+                        await handle.DisposeAsync();
+                    }
+                    else
+                    {
+                        handle.Dispose();
+                    }
+                },
+                CancellationToken.None,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default)
+            .Unwrap())
+            .ToArray();
+
+        var task = Task.WhenAll(tasks);
+        Assert.That(await task.TryWaitAsync(TimeSpan.FromSeconds(30)), Is.True);
+        Assert.DoesNotThrowAsync(() => task);
     }
 
     [Test]
@@ -202,7 +242,7 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
         var timeout = Task.Delay(TimeSpan.FromSeconds(30));
 
         var completed = await Task.WhenAny(Task.WhenAll(tasks), failure.Task, timeout);
-        Assert.That(completed, Is.Not.SameAs(failure.Task), $"Failed with {(failure.Task.IsFaulted ? failure.Task.Exception!.ToString() : null)}");
+        Assert.That(completed, Is.Not.SameAs(failure.Task), $"Failed with {(failure.Task.IsFaulted ? failure.Task.Exception!.ToString() : null)} ({this.GetType()})");
         Assert.That(completed, Is.Not.SameAs(timeout), $"Timed out! (only {tasks.Count(t => t.IsCompleted)}/{taskCount} completed)");
 
         tasks.ForEach(t => t.Result.ShouldEqual(0));
@@ -390,7 +430,9 @@ public abstract class DistributedLockCoreTestCases<TLockProvider, TStrategy>
         await ManagedFinalizerQueue.Instance.FinalizeAsync();
         this._lockProvider.Strategy.PerformAdditionalCleanupForHandleAbandonment();
 
-        using var handle = this._lockProvider.CreateLock(LockName).TryAcquire();
+        // Use a timeout since some strategies (e.g. external connections) release the lock only once the
+        // server finishes tearing down the closed session, which happens asynchronously
+        using var handle = this._lockProvider.CreateLock(LockName).TryAcquire(TimeSpan.FromSeconds(10));
         Assert.That(handle, Is.Not.Null, this.GetType().Name);
     }
 

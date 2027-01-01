@@ -13,6 +13,9 @@ public class OracleDistributedLockTest
         Assert.Catch<ArgumentNullException>(() => new OracleDistributedLock(null!, TestingOracleDb.DefaultConnectionString, exactName: true));
         Assert.Catch<ArgumentNullException>(() => new OracleDistributedLock("a", default(string)!));
         Assert.Catch<ArgumentNullException>(() => new OracleDistributedLock("a", default(IDbConnection)!));
+#if NET7_0_OR_GREATER
+        Assert.Catch<ArgumentNullException>(() => new OracleDistributedLock("a", default(System.Data.Common.DbDataSource)!));
+#endif
         Assert.Catch<FormatException>(() => new OracleDistributedLock(new string('a', OracleDistributedLock.MaxNameLength + 1), TestingOracleDb.DefaultConnectionString, exactName: true));
         Assert.DoesNotThrow(() => new OracleDistributedLock(new string('a', OracleDistributedLock.MaxNameLength), TestingOracleDb.DefaultConnectionString, exactName: true));
     }

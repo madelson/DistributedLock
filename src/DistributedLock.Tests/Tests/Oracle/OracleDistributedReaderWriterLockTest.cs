@@ -13,6 +13,9 @@ public class OracleDistributedReaderWriterLockTest
         Assert.Catch<ArgumentNullException>(() => new OracleDistributedReaderWriterLock(null!, TestingOracleDb.DefaultConnectionString, exactName: true));
         Assert.Catch<ArgumentNullException>(() => new OracleDistributedReaderWriterLock("a", default(string)!));
         Assert.Catch<ArgumentNullException>(() => new OracleDistributedReaderWriterLock("a", default(IDbConnection)!));
+#if NET7_0_OR_GREATER
+        Assert.Catch<ArgumentNullException>(() => new OracleDistributedReaderWriterLock("a", default(System.Data.Common.DbDataSource)!));
+#endif
         Assert.Catch<FormatException>(() => new OracleDistributedReaderWriterLock(new string('a', OracleDistributedLock.MaxNameLength + 1), TestingOracleDb.DefaultConnectionString, exactName: true));
         Assert.DoesNotThrow(() => new OracleDistributedReaderWriterLock(new string('a', OracleDistributedLock.MaxNameLength), TestingOracleDb.DefaultConnectionString, exactName: true));
     }

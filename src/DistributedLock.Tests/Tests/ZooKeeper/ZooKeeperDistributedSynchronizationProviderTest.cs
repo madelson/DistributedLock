@@ -10,6 +10,7 @@ public class ZooKeeperDistributedSynchronizationProviderTest
     {
         Assert.Throws<ArgumentNullException>(() => new ZooKeeperDistributedSynchronizationProvider(default, ZooKeeperPorts.DefaultConnectionString));
         Assert.Throws<ArgumentNullException>(() => new ZooKeeperDistributedSynchronizationProvider(null!));
+        Assert.Throws<ArgumentNullException>(() => new ZooKeeperDistributedSynchronizationProvider(ZooKeeperPath.Root, null!));
     }
 
     [Test]

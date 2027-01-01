@@ -12,7 +12,7 @@ internal static class DistributedWaitHandleHelpers
 
     public static string GetSafeName(string name)
     {
-        if (name == null) { throw new ArgumentNullException(nameof(name)); }
+        if (name is null) { throw new ArgumentNullException(nameof(name)); }
 
         // Note: the reason we don't add GlobalPrefix inside the ToSafeLockName callback
         // is for backwards compat with the SystemDistributedLock.GetSafeLockName in 1.0.
@@ -48,7 +48,7 @@ internal static class DistributedWaitHandleHelpers
 
     private static void ValidateName(string name)
     {
-        if (name == null) { throw new ArgumentNullException(nameof(name)); }
+        if (name is null) { throw new ArgumentNullException(nameof(name)); }
         if (name.Length > MaxNameLength) { throw new FormatException($"{nameof(name)}: must be at most {MaxNameLength} characters"); }
         if (!name.StartsWith(GlobalPrefix, StringComparison.Ordinal)) { throw new FormatException($"{nameof(name)}: must start with '{GlobalPrefix}'"); }
         if (name == GlobalPrefix) { throw new FormatException($"{nameof(name)} must not be exactly '{GlobalPrefix}'"); }

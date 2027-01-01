@@ -1,13 +1,18 @@
 <Project>
   <PropertyGroup>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Debug restores a different package/TFM graph than Release, so keep its lockfile out of source control.
+         (Setting RestorePackagesWithLockFile=false instead fails with NU1005 since packages.lock.json exists.) -->
+    <NuGetLockFilePath Condition="'$(Configuration)' == 'Debug'">$(MSBuildProjectDirectory)\obj\packages.debug.lock.json</NuGetLockFilePath>
     <!-- Recommended in https://devblogs.microsoft.com/dotnet/creating-aot-compatible-libraries/ -->
     <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net7.0'))">true</IsAotCompatible>
     <PackageReadmeFile>package.readme.md</PackageReadmeFile>
+    <PackageIcon>DistributedLockIcon.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- See https://learn.microsoft.com/en-us/nuget/reference/errors-and-warnings/nu5039#solution -->
     <None Include="$(MSBuildThisFileDirectory)package.readme.md" Pack="true" PackagePath="" />
+    <None Include="$(MSBuildThisFileDirectory)DistributedLockIcon.png" Pack="true" PackagePath="" />
   </ItemGroup>
 </Project>

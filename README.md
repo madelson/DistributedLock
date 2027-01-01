@@ -1,5 +1,9 @@
 # DistributedLock
 
+[![Core tests](https://img.shields.io/github/actions/workflow/status/madelson/DistributedLock/tests.yml?job=core-tests&label=Core%20tests)](https://github.com/madelson/DistributedLock/actions/workflows/tests.yml)
+[![Integration tests](https://img.shields.io/github/actions/workflow/status/madelson/DistributedLock/tests.yml?job=integration-tests&label=Integration%20tests)](https://github.com/madelson/DistributedLock/actions/workflows/tests.yml)
+[![Windows tests](https://img.shields.io/github/actions/workflow/status/madelson/DistributedLock/tests.yml?job=windows-tests&label=Windows%20tests)](https://github.com/madelson/DistributedLock/actions/workflows/tests.yml)
+
 DistributedLock is a .NET library that provides robust and easy-to-use distributed mutexes, reader-writer locks, and semaphores based on a variety of underlying technologies.
 
 With DistributedLock, synchronizing access to a region of code across multiple applications/machines is as simple as:

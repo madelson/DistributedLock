@@ -1,4 +1,6 @@
 ﻿using Medallion.Threading.Tests.Data;
+using Medallion.Threading.Internal.Data;
+using Medallion.Threading.MySql;
 using MySqlConnector;
 using NUnit.Framework;
 using System.Data;
@@ -23,6 +25,7 @@ public class TestingMySqlDb : TestingPrimaryClientDb
     }
 
     public override DbConnectionStringBuilder ConnectionStringBuilder => this._connectionStringBuilder;
+    internal override DatabaseConnection CreateDatabaseConnection() => new MySqlDatabaseConnection(this.ConnectionString);
 
     public override int MaxPoolSize { get => (int)this._connectionStringBuilder.MaximumPoolSize; set => this._connectionStringBuilder.MaximumPoolSize = (uint)value; }
 
@@ -67,7 +70,10 @@ public class TestingMySqlDb : TestingPrimaryClientDb
                     ON p.ID = a.PROCESSLIST_ID
                 WHERE a.ATTR_NAME = 'program_name' 
                     AND a.ATTR_VALUE = @applicationName
-                    AND (@minTimeSeconds IS NULL OR p.TIME > @minTimeSeconds)";
+                    AND (
+                        @minTimeSeconds IS NULL
+                        OR (p.COMMAND = 'Sleep' AND p.TIME > @minTimeSeconds)
+                    )";
         idleSessionsCommand.Parameters.AddWithValue(nameof(applicationName), applicationName);
         idleSessionsCommand.Parameters.AddWithValue(nameof(minTimeSeconds), minTimeSeconds);
 

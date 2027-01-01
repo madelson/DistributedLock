@@ -47,7 +47,7 @@ public readonly struct PostgresAdvisoryLockKey : IEquatable<PostgresAdvisoryLock
     /// </summary>
     public PostgresAdvisoryLockKey(string name, bool allowHashing = false)
     {
-        if (name == null) { throw new ArgumentNullException(nameof(name)); }
+        if (name is null) { throw new ArgumentNullException(nameof(name)); }
 
         if (TryEncodeAscii(name, out this._key))
         {

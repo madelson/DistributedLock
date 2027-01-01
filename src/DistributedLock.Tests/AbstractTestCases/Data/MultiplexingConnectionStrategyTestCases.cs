@@ -134,6 +134,13 @@ public abstract class MultiplexingConnectionStrategyTestCases<TLockProvider, TDb
         // kill the session
         await this._lockProvider.Strategy.Db.KillSessionsAsync(applicationName);
 
+        // Make sure the session is actually dead before the test proceeds. The theory is to avoid protential race
+        // conditions where the DB hasn't actually cleaned up the session before we try to reuse it. Motivated by
+        // a transient CI failure I saw
+        Assert.IsTrue(await TestHelper.WaitForAsync(
+            () => new(this._lockProvider.Strategy.Db.CountActiveSessions(applicationName) == 0),
+            timeout: TimeSpan.FromSeconds(5)));
+
         var lock2 = this._lockProvider.CreateLock("2");
         Assert.DoesNotThrowAsync(async () => await (await lock2.AcquireAsync()).DisposeAsync());
 

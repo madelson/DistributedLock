@@ -12,6 +12,8 @@ internal static class TestHelper
     public static string UniqueName => $"{TestContext.CurrentContext.Test.FullName}_{TargetFramework.Current}";
 
     public static bool IsCi { get; } = Environment.GetEnvironmentVariable("CI")?.ToLowerInvariant() == "true";
+    public static bool RunIntegrationTests { get; } =
+        Environment.GetEnvironmentVariable("DISTRIBUTEDLOCK_RUN_INTEGRATION_TESTS")?.ToLowerInvariant() == "true";
 
     public static T ShouldEqual<T>(this T @this, T that, string? message = null)
     {
@@ -29,7 +31,7 @@ internal static class TestHelper
     {
         if (!task.IsCompleted)
         {
-            using var timeoutTask = new TimeoutTask(timeout, CancellationToken.None);
+            using TimeoutTask timeoutTask = new(timeout, CancellationToken.None);
             if (await Task.WhenAny(task, timeoutTask.Task) != task)
             {
                 return false;

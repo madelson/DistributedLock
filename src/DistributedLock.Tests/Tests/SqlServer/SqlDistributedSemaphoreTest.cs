@@ -18,6 +18,9 @@ public sealed class SqlDistributedSemaphoreTest
         Assert.Catch<ArgumentNullException>(() => new SqlDistributedSemaphore("a", 1, default(string)!));
         Assert.Catch<ArgumentNullException>(() => new SqlDistributedSemaphore("a", 1, default(IDbConnection)!));
         Assert.Catch<ArgumentNullException>(() => new SqlDistributedSemaphore("a", 1, default(IDbTransaction)!));
+#if NET7_0_OR_GREATER
+        Assert.Catch<ArgumentNullException>(() => new SqlDistributedSemaphore("a", 1, default(System.Data.Common.DbDataSource)!));
+#endif
 
         var random = new Random(1234);
         var bytes = new byte[10000];

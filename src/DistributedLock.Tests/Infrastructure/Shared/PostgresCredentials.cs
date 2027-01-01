@@ -17,6 +17,11 @@ internal static class PostgresCredentials
 
     public static string GetConnectionString(string baseDirectory)
     {
+        if (Environment.GetEnvironmentVariable("DISTRIBUTEDLOCK_POSTGRES_CONNECTION_STRING") is { Length: > 0 } connectionString)
+        {
+            return connectionString;
+        }
+
         var (username, password) = GetCredentials(baseDirectory);
 
         return new NpgsqlConnectionStringBuilder
