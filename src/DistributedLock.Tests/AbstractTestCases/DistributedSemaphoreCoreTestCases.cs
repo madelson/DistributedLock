@@ -21,6 +21,14 @@ public abstract class DistributedSemaphoreCoreTestCases<TSemaphoreProvider, TStr
     }
 
     [Test]
+    public void TestArgumentValidation()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => this._semaphoreProvider.CreateSemaphore("a", -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => this._semaphoreProvider.CreateSemaphore("a", 0));
+        Assert.Throws<ArgumentNullException>(() => this._semaphoreProvider.CreateSemaphoreWithExactName(null!, 1));
+    }
+
+    [Test]
     [NonParallelizable] // timing-sensitive
     public void TestConcurrencyHandling()
     {

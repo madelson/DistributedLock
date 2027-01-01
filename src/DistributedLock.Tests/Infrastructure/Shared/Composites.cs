@@ -12,7 +12,7 @@ public class TestingCompositeFileDistributedLock(string name) : IDistributedLock
 {
     private readonly FileDistributedSynchronizationProvider _provider = new(
         new DirectoryInfo(Path.Combine(Path.GetTempPath(), typeof(TestingCompositeFileDistributedLock).Name)));
-    private readonly string[] _names = [name + "_1", name + "_2"];
+    private readonly string[] _names = [(name ?? throw new ArgumentNullException(nameof(name))) + "_1", name + "_2"];
 
     public string Name => name;
 
@@ -32,11 +32,11 @@ public class TestingCompositeFileDistributedLock(string name) : IDistributedLock
 public class TestingCompositeWaitHandleDistributedSemaphore(string name, int maxCount) : IDistributedSemaphore
 {
     private readonly WaitHandleDistributedSynchronizationProvider _provider = new();
-    private readonly string[] _names = [name + "_1", name + "_2"];
+    private readonly string[] _names = [(name ?? throw new ArgumentNullException(nameof(name))) + "_1", name + "_2"];
 
     public string Name => name;
 
-    public int MaxCount => maxCount;
+    public int MaxCount { get; } = maxCount < 1 ? throw new ArgumentOutOfRangeException(nameof(maxCount)) : maxCount;
 
     public IDistributedSynchronizationHandle Acquire(TimeSpan? timeout = null, CancellationToken cancellationToken = default) =>
         this._provider.AcquireAllSemaphores(this._names, maxCount, timeout, cancellationToken);
@@ -54,7 +54,7 @@ public class TestingCompositeWaitHandleDistributedSemaphore(string name, int max
 public class TestingCompositePostgresReaderWriterLock(string name, string connectionString, Action<PostgresConnectionOptionsBuilder>? options = null) : IDistributedReaderWriterLock
 {
     private readonly PostgresDistributedSynchronizationProvider _provider = new(connectionString, options);
-    private readonly string[] _names = [name + "_1", name + "_2"];
+    private readonly string[] _names = [(name ?? throw new ArgumentNullException(nameof(name))) + "_1", name + "_2"];
 
     public string Name => name;
 

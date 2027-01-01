@@ -12,6 +12,12 @@ public abstract class DistributedReaderWriterLockCoreTestCases<TLockProvider, TS
     [TearDown] public void TearDown() => this._lockProvider.Dispose();
 
     [Test]
+    public void TestArgumentValidation()
+    {
+        Assert.Throws<ArgumentNullException>(() => this._lockProvider.CreateReaderWriterLockWithExactName(null!));
+    }
+
+    [Test]
     public async Task TestMultipleReadersSingleWriter()
     {
         IDistributedReaderWriterLock Lock() =>

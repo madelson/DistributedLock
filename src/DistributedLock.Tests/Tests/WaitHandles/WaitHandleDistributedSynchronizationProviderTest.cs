@@ -6,6 +6,15 @@ namespace Medallion.Threading.Tests.WaitHandles;
 public class WaitHandleDistributedSynchronizationProviderTest
 {
     [Test]
+    public void TestArgumentValidation()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new WaitHandleDistributedSynchronizationProvider(TimeSpan.Zero).CreateLock("lock"));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new WaitHandleDistributedSynchronizationProvider(TimeSpan.FromMilliseconds(-2)).CreateSemaphore("semaphore", 1));
+    }
+
+    [Test]
     public async Task BasicTest()
     {
         var provider = new WaitHandleDistributedSynchronizationProvider();
