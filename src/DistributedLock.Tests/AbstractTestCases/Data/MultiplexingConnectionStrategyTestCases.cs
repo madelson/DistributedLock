@@ -5,8 +5,9 @@ using System.Runtime.CompilerServices;
 
 namespace Medallion.Threading.Tests.Data;
 
-public abstract class MultiplexingConnectionStrategyTestCases<TLockProvider, TDb>
-    where TLockProvider : TestingLockProvider<TestingConnectionMultiplexingSynchronizationStrategy<TDb>>, new()
+public abstract class MultiplexingConnectionStrategyTestCases<TLockProvider, TStrategy, TDb>
+    where TLockProvider : TestingLockProvider<TStrategy>, new()
+    where TStrategy : TestingConnectionMultiplexingSynchronizationStrategy<TDb>, new()
     where TDb : TestingPrimaryClientDb, new()
 {
     private TLockProvider _lockProvider = default!;

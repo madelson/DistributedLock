@@ -37,10 +37,7 @@ public abstract class ConnectionStringStrategyTestCases<TLockProvider, TStrategy
             Assert.That(this._lockProvider.Strategy.Db.CountActiveSessions(applicationName), Is.LessThanOrEqualTo(1), this.GetType().Name);
         }
 
-        using (var connection = this._lockProvider.Strategy.Db.CreateConnection())
-        {
-            this._lockProvider.Strategy.Db.ClearPool(connection);
-        }
+        this._lockProvider.Strategy.ClearPool();
 
         // checking immediately seems flaky; likely clear pool finishing
         // doesn't guarantee that SQL will immediately reflect the clear

@@ -11,6 +11,9 @@ public sealed class TestingMySqlDistributedLockProvider<TStrategy, TDb> : Testin
         this.Strategy.GetConnectionOptions()
             .Create(
                 (connectionString, options) => new MySqlDistributedLock(name, connectionString, options: ToMySqlOptions(options)),
+#if NET7_0_OR_GREATER
+                (dataSource, options) => new MySqlDistributedLock(name, dataSource, options: ToMySqlOptions(options)),
+#endif
                 connection => new MySqlDistributedLock(name, connection, exactName: true),
                 transaction => new MySqlDistributedLock(name, transaction, exactName: true)
         );

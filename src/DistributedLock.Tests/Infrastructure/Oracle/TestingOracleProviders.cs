@@ -10,6 +10,9 @@ public sealed class TestingOracleDistributedLockProvider<TStrategy> : TestingLoc
         this.Strategy.GetConnectionOptions()
             .Create(
                 (connectionString, options) => new OracleDistributedLock(name, connectionString, options: ToOracleOptions(options)),
+#if NET7_0_OR_GREATER
+                (dataSource, options) => new OracleDistributedLock(name, dataSource, options: ToOracleOptions(options)),
+#endif
                 connection => new OracleDistributedLock(name, connection),
                 transaction => new OracleDistributedLock(name, transaction.Connection!)
             );
@@ -31,6 +34,10 @@ public sealed class TestingOracleDistributedReaderWriterLockProvider<TStrategy> 
             .Create(
                 (connectionString, options) =>
                     new OracleDistributedReaderWriterLock(name, connectionString, TestingOracleDistributedLockProvider<TStrategy>.ToOracleOptions(options), exactName: true),
+#if NET7_0_OR_GREATER
+                (dataSource, options) =>
+                    new OracleDistributedReaderWriterLock(name, dataSource, TestingOracleDistributedLockProvider<TStrategy>.ToOracleOptions(options), exactName: true),
+#endif
                 connection => new OracleDistributedReaderWriterLock(name, connection, exactName: true),
                 transaction => new OracleDistributedReaderWriterLock(name, transaction.Connection!, exactName: true));
 

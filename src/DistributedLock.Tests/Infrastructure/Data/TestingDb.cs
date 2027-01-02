@@ -89,4 +89,11 @@ public enum TransactionSupport
 /// </summary>
 public abstract class TestingPrimaryClientDb : TestingDb 
 {
+#if NET7_0_OR_GREATER
+    public virtual DbDataSource CreateDataSource()
+    {
+        using var connection = this.CreateConnection();
+        return DbProviderFactories.GetFactory(connection)!.CreateDataSource(this.ConnectionString);
+    }
+#endif
 }
