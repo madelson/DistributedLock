@@ -182,7 +182,7 @@ public sealed partial class AzureBlobLeaseDistributedLock : IInternalDistributed
 
         async ValueTask TryReleaseAfterFailedAcquireAsync()
         {
-            // We don't use the caller's token because it may be what caused the failure
+            // We don't use the caller's CancellationToken because it may be what caused the failure
             try { await leaseClient.ReleaseAsync().ConfigureAwait(false); }
             catch { } // best-effort; the original error is more relevant
         }

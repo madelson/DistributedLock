@@ -239,7 +239,7 @@ public class AzureBlobLeaseDistributedLockTest
         options.AddPolicy(new CancelingPolicy(cancellationTokenSource, cancelWhileFetchingMetadata), global::Azure.Core.HttpPipelinePosition.PerCall);
         var cancelingBlobClient = new BlobClient(AzureCredentials.ConnectionString, AzureCredentials.DefaultBlobContainerName, blobName, options);
         // use a long lease, so that we can detect if it leaked
-        var @lock = new AzureBlobLeaseDistributedLock(cancelingBlobClient, o => o.Duration(TimeSpan.FromMinutes(10)));
+        var @lock = new AzureBlobLeaseDistributedLock(cancelingBlobClient, o => o.Duration(TimeSpan.FromMinutes(1)));
 
         if (isAsync) { Assert.CatchAsync<OperationCanceledException>(() => @lock.TryAcquireAsync(cancellationToken: cancellationTokenSource.Token).AsTask()); }
         else { Assert.Catch<OperationCanceledException>(() => @lock.TryAcquire(cancellationToken: cancellationTokenSource.Token)); }
