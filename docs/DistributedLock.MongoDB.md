@@ -125,7 +125,7 @@ flowchart TD
 
     H --> I["Set expiresAt = Now + Expiry"]
     I --> J["Set acquiredAt = Now"]
-    J --> K["Increment fencingToken"]
+    J --> K["Advance fencingToken"]
     K --> L["Verify Our LockId"]
 
     L --> M{"LockId Matches?"}
@@ -213,7 +213,7 @@ The lock acquisition uses a single `FindOneAndUpdateAsync` operation with an agg
    - Setting a unique `lockId` (GUID)
    - Recording the `acquiredAt` timestamp
    - Setting the `expiresAt` time based on the configured expiry
-   - Incrementing the `fencingToken` for ordering guarantees
+   - Advancing the `fencingToken` for ordering guarantees (the greater of the previous token + 1 and the server time in milliseconds, so that tokens keep increasing even after the lock document is deleted)
 3. If still held by another process, leave it unchanged
 
 The fencing token ensures that even if a lock holder loses its connection, any operations it performs using that token will be safely rejected.

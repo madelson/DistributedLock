@@ -382,4 +382,68 @@ public class MongoDistributedLockTest
         Assert.That(doc.ExpiresAt.ToUniversalTime(), Is.GreaterThan(DateTime.UtcNow.AddSeconds(5)));
         Assert.That(doc.ExpiresAt.ToUniversalTime(), Is.LessThan(DateTime.UtcNow.AddSeconds(15)));
     }
+
+    /// <summary>
+    /// Repro for https://github.com/madelson/DistributedLock/issues/331
+    /// </summary>
+    [Test]
+    public async Task TestFencingTokenIncreasesAcrossReleases()
+    {
+        var database = MongoDBCredentials.GetDefaultDatabase(Environment.CurrentDirectory);
+        MongoDistributedLock @lock = new(TestHelper.UniqueName, database);
+
+        List<long> fencingTokens = [];
+        for (var i = 0; i < 5; ++i)
+        {
+            await using var handle = await @lock.AcquireAsync();
+            fencingTokens.Add(handle.FencingToken);
+            await Task.Delay(5);
+        }
+
+        Assert.That(fencingTokens, Is.Ordered.Ascending);
+        Assert.That(fencingTokens, Is.Unique);
+    }
+
+    /// <summary>
+    /// Repro for https://github.com/madelson/DistributedLock/issues/332
+    /// </summary>
+    [Test]
+    public async Task TestDoesNotLeakLockIfAcquireIsCanceledAfterBeingProcessed([Values] bool isAsync)
+    {
+        var realDatabase = MongoDBCredentials.GetDefaultDatabase(Environment.CurrentDirectory);
+        var realCollection = realDatabase.GetCollection<MongoLockDocument>(MongoDistributedLock.DefaultCollectionName);
+        using var cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = cancellationTokenSource.Token;
+
+        // simulate the case where the server processes the request but we cancel before the response arrives
+        Mock<IMongoCollection<MongoLockDocument>> collection = new();
+        collection.Setup(c => c.FindOneAndUpdateAsync(It.IsAny<FilterDefinition<MongoLockDocument>>(), It.IsAny<UpdateDefinition<MongoLockDocument>>(), It.IsAny<FindOneAndUpdateOptions<MongoLockDocument, MongoLockDocument>>(), cancellationToken))
+            .Returns(async (FilterDefinition<MongoLockDocument> filter, UpdateDefinition<MongoLockDocument> update, FindOneAndUpdateOptions<MongoLockDocument, MongoLockDocument> options, CancellationToken _) =>
+            {
+                await realCollection.FindOneAndUpdateAsync(filter, update, options);
+                cancellationTokenSource.Cancel();
+                throw new OperationCanceledException(cancellationToken);
+            });
+        collection.Setup(c => c.FindOneAndUpdate(It.IsAny<FilterDefinition<MongoLockDocument>>(), It.IsAny<UpdateDefinition<MongoLockDocument>>(), It.IsAny<FindOneAndUpdateOptions<MongoLockDocument, MongoLockDocument>>(), cancellationToken))
+            .Returns((FilterDefinition<MongoLockDocument> filter, UpdateDefinition<MongoLockDocument> update, FindOneAndUpdateOptions<MongoLockDocument, MongoLockDocument> options, CancellationToken _) =>
+            {
+                realCollection.FindOneAndUpdate(filter, update, options);
+                cancellationTokenSource.Cancel();
+                throw new OperationCanceledException(cancellationToken);
+            });
+        collection.Setup(c => c.DeleteOneAsync(It.IsAny<FilterDefinition<MongoLockDocument>>(), It.IsAny<CancellationToken>()))
+            .Returns((FilterDefinition<MongoLockDocument> filter, CancellationToken token) => realCollection.DeleteOneAsync(filter, token));
+        collection.Setup(c => c.DeleteOne(It.IsAny<FilterDefinition<MongoLockDocument>>(), It.IsAny<CancellationToken>()))
+            .Returns((FilterDefinition<MongoLockDocument> filter, CancellationToken token) => realCollection.DeleteOne(filter, token));
+        Mock<IMongoDatabase> database = new();
+        database.Setup(d => d.GetCollection<MongoLockDocument>(It.IsAny<string>(), It.IsAny<MongoCollectionSettings>())).Returns(collection.Object);
+
+        var name = TestHelper.UniqueName;
+        var @lock = new MongoDistributedLock(name, database.Object);
+        if (isAsync) { Assert.CatchAsync<OperationCanceledException>(() => @lock.TryAcquireAsync(cancellationToken: cancellationToken).AsTask()); }
+        else { Assert.Catch<OperationCanceledException>(() => @lock.TryAcquire(cancellationToken: cancellationToken)); }
+
+        await using var handle = await new MongoDistributedLock(name, realDatabase).TryAcquireAsync();
+        Assert.That(handle, Is.Not.Null, "lock should not have been leaked");
+    }
 }
