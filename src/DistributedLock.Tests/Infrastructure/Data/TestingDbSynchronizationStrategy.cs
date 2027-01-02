@@ -1,5 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Data.Common;
+﻿using System.Data.Common;
 
 namespace Medallion.Threading.Tests.Data;
 
@@ -126,20 +125,37 @@ public sealed class TestingDataSourceMultiplexingSynchronizationStrategy<TDb> : 
     /// Multiplexing pools are keyed by <see cref="DbDataSource"/> reference, so we must share instances in order for 
     /// locks with the same connection string to be able to share connections
     /// </summary>
-    private static readonly ConcurrentDictionary<string, DbDataSource> DataSourcesByConnectionString = new();
+    private DbDataSource? _dataSource;
 
-    protected override DbDataSource GetDataSource() =>
-        DataSourcesByConnectionString.GetOrAdd(this.Db.ConnectionString, _ => this.Db.CreateDataSource());
+    protected override DbDataSource GetDataSource()
+    {
+        var connectionString = this.Db.ConnectionString;
+        if (this._dataSource?.ConnectionString != connectionString)
+        {
+            this.ClearDataSource();
+            this._dataSource = this.Db.CreateDataSource();
+        }
+
+        return this._dataSource;
+    }
 
     public override void ClearPool()
     {
         // a data source can have its own pool which isn't reachable via the provider's ClearPool() method; disposing clears it
-        if (DataSourcesByConnectionString.TryRemove(this.Db.ConnectionString, out var dataSource))
-        {
-            dataSource.Dispose();
-        }
-
+        this.ClearDataSource();
         base.ClearPool();
+    }
+
+    public override void Dispose()
+    {
+        this.ClearDataSource();
+        base.Dispose();
+    }
+
+    private void ClearDataSource()
+    {
+        this._dataSource?.Dispose();
+        this._dataSource = null;
     }
 #endif
 }
