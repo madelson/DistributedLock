@@ -100,9 +100,21 @@ public sealed partial class MongoDistributedLock : IInternalDistributedLock<Mong
             ReturnDocument = ReturnDocument.After
         };
 
-        var result = SyncViaAsync.IsSynchronous
-            ? collection.FindOneAndUpdate(filter, update, options, cancellationToken)
-            : await collection.FindOneAndUpdateAsync(filter, update, options, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        MongoLockDocument? result;
+        try
+        {
+            result = SyncViaAsync.IsSynchronous
+                ? collection.FindOneAndUpdate(filter, update, options, cancellationToken)
+                : await collection.FindOneAndUpdateAsync(filter, update, options, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // the server may have granted the lock even though we never saw the response (e.g. because we canceled the request)
+            try { await ReleaseAsync(collection, this.CreateOwnerFilter(lockId)).ConfigureAwait(false); }
+            catch { } // best effort; original exception is more relevant
+            throw;
+        }
 
         // Verify we actually got the lock
         if (result?.LockId == lockId)
@@ -117,6 +129,19 @@ public sealed partial class MongoDistributedLock : IInternalDistributedLock<Mong
         activity?.SetTag("lock.acquired", false);
         return null;
     }
+
+    private static async ValueTask ReleaseAsync(IMongoCollection<MongoLockDocument> collection, FilterDefinition<MongoLockDocument> filter)
+    {
+        // note: we don't take CancellationToken here because release attempts should never be aborted (that leads to leaks)
+        if (SyncViaAsync.IsSynchronous) { collection.DeleteOne(filter); }
+        else { await collection.DeleteOneAsync(filter).ConfigureAwait(false); }
+    }
+
+    /// <summary>
+    /// Creates the filter that identifies a specific lock ownership
+    /// </summary>
+    private FilterDefinition<MongoLockDocument> CreateOwnerFilter(string lockId) =>
+        Builders<MongoLockDocument>.Filter.Eq(d => d.Id, this.Key) & Builders<MongoLockDocument>.Filter.Eq(d => d.LockId, lockId);
 
     private UpdateDefinition<MongoLockDocument> CreateAcquireUpdate(string lockId)
     {
@@ -142,13 +167,21 @@ public sealed partial class MongoDistributedLock : IInternalDistributedLock<Mong
             }
         );
 
-        // Increment fencing token only when acquiring a new lock
+        // Advance the fencing token only when acquiring a new lock. Since the document gets deleted on release and by the TTL index, just
+        // incrementing the previous value would cause the token to start over. Using the server time as a floor avoids this.
         var newFencingToken = new BsonDocument(
-            "$add",
+            "$max",
             new BsonArray
             {
-                new BsonDocument("$ifNull", new BsonArray { FencingTokenFieldRef, 0L }),
-                1L
+                new BsonDocument(
+                    "$add",
+                    new BsonArray
+                    {
+                        new BsonDocument("$ifNull", new BsonArray { FencingTokenFieldRef, 0L }),
+                        1L
+                    }
+                ),
+                new BsonDocument("$toLong", NowRef)
             }
         );
 
@@ -192,9 +225,7 @@ public sealed partial class MongoDistributedLock : IInternalDistributedLock<Mong
             this._lock = @lock;
             this._collection = collection;
 
-            // Cache the filter that identifies this specific lock ownership
-            this._ownerFilter = Builders<MongoLockDocument>.Filter.Eq(d => d.Id, @lock.Key)
-                & Builders<MongoLockDocument>.Filter.Eq(d => d.LockId, lockId);
+            this._ownerFilter = @lock.CreateOwnerFilter(lockId);
 
             // important to set this last, since the monitor constructor will read other fields of this
             this._monitor = new(this);
@@ -208,22 +239,7 @@ public sealed partial class MongoDistributedLock : IInternalDistributedLock<Mong
             }
             finally
             {
-                await this.ReleaseLockAsync().ConfigureAwait(false);
-            }
-        }
-
-        private async ValueTask ReleaseLockAsync()
-        {
-            if (SyncViaAsync.IsSynchronous)
-            {
-                // ReSharper disable once MethodHasAsyncOverload
-                this._collection.DeleteOne(this._ownerFilter);
-            }
-            else
-            {
-                // Do not use HandleLostToken here: the monitor (and its CancellationTokenSource) is
-                // already disposed before ReleaseLockAsync is called from DisposeAsync.
-                await this._collection.DeleteOneAsync(this._ownerFilter, CancellationToken.None).ConfigureAwait(false);
+                await ReleaseAsync(this._collection, this._ownerFilter).ConfigureAwait(false);
             }
         }
 
