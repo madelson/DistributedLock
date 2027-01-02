@@ -109,7 +109,17 @@ public sealed partial class AzureBlobLeaseDistributedLock : IInternalDistributed
         CancellationToken cancellationToken,
         bool isRetryAfterCreate)
     {
-        using var response = await leaseClient.AcquireAsync(this._options.duration, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        Response response;
+        try { response = await leaseClient.AcquireAsync(this._options.duration, cancellationToken).ConfigureAwait(false); }
+        catch
+        {
+            // the service may have granted the lease even though we never saw the response (e. g. because we canceled the request)
+            await TryReleaseAfterFailedAcquireAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        using var _ = response;
         if (response.IsError)
         {
             var acquireException = new RequestFailedException(response);
@@ -154,12 +164,29 @@ public sealed partial class AzureBlobLeaseDistributedLock : IInternalDistributed
             throw acquireException;
         }
 
-        var shouldDeleteBlob = isRetryAfterCreate
-            || (await this._blobClient.GetMetadataAsync(leaseClient.LeaseId, cancellationToken).ConfigureAwait(false)).ContainsKey(CreatedMetadataKey);
+        bool shouldDeleteBlob;
+        try
+        {
+            shouldDeleteBlob = isRetryAfterCreate
+                || (await this._blobClient.GetMetadataAsync(leaseClient.LeaseId, cancellationToken).ConfigureAwait(false)).ContainsKey(CreatedMetadataKey);
+        }
+        catch
+        {
+            // at this point we hold the lease, but we won't be returning a handle that can release it
+            await TryReleaseAfterFailedAcquireAsync().ConfigureAwait(false);
+            throw;
+        }
 
         var internalHandle = new InternalHandle(leaseClient, ownsBlob: shouldDeleteBlob, @lock: this);
         return new AzureBlobLeaseDistributedLockHandle(internalHandle);
-    }
+
+        async ValueTask TryReleaseAfterFailedAcquireAsync()
+        {
+            // We don't use the caller's token because it may be what caused the failure
+            try { await leaseClient.ReleaseAsync().ConfigureAwait(false); }
+            catch { } // best-effort; the original error is more relevant
+        }
+    } 
 
     internal sealed class InternalHandle : IDistributedSynchronizationHandle, LeaseMonitor.ILeaseHandle
     {

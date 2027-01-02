@@ -221,4 +221,59 @@ public class AzureBlobLeaseDistributedLockTest
         Append,
         Base
     }
+
+    /// <summary>
+    /// Repro for https://github.com/madelson/DistributedLock/issues/329
+    /// </summary>
+    [Test]
+    public async Task TestDoesNotLeakLeaseIfAcquireIsCanceledPartWayThrough([Values] bool cancelWhileFetchingMetadata, [Values] bool isAsync)
+    {
+        using CancellationTokenSource cancellationTokenSource = new();
+        var blobName = TestHelper.UniqueName + Guid.NewGuid();
+
+        // create the blob up front; otherwise the metadata fetch is skipped
+        BlobClient blobClient = new(AzureCredentials.ConnectionString, AzureCredentials.DefaultBlobContainerName, blobName);
+        await blobClient.UploadAsync(Stream.Null);
+
+        BlobClientOptions options = new();
+        options.AddPolicy(new CancelingPolicy(cancellationTokenSource, cancelWhileFetchingMetadata), global::Azure.Core.HttpPipelinePosition.PerCall);
+        var cancelingBlobClient = new BlobClient(AzureCredentials.ConnectionString, AzureCredentials.DefaultBlobContainerName, blobName, options);
+        // use a long lease, so that we can detect if it leaked
+        var @lock = new AzureBlobLeaseDistributedLock(cancelingBlobClient, o => o.Duration(TimeSpan.FromMinutes(10)));
+
+        if (isAsync) { Assert.CatchAsync<OperationCanceledException>(() => @lock.TryAcquireAsync(cancellationToken: cancellationTokenSource.Token).AsTask()); }
+        else { Assert.Catch<OperationCanceledException>(() => @lock.TryAcquire(cancellationToken: cancellationTokenSource.Token)); }
+
+        var leaseState = (await blobClient.GetPropertiesAsync()).Value.LeaseState;
+        // cleanup
+        if (leaseState == LeaseState.Leased) { await blobClient.GetBlobLeaseClient().BreakAsync(TimeSpan.Zero); }
+        await blobClient.DeleteAsync();
+
+        Assert.That(leaseState, Is.EqualTo(LeaseState.Available));
+    }
+
+    /// <summary>
+    /// Simulates cancellation either after the service granted the lease but before we've seen the response or upon subsequently fetching metadata
+    /// </summary>
+    private sealed class CancelingPolicy(CancellationTokenSource cancellationTokenSource, bool cancelWhileFetchingMetadata)
+        : global::Azure.Core.Pipeline.HttpPipelineSynchronousPolicy
+    {
+        public override void OnReceivedResponse(global::Azure.Core.HttpMessage message)
+        {
+            if (!cancelWhileFetchingMetadata && !cancellationTokenSource.IsCancellationRequested)
+            {
+                cancellationTokenSource.Cancel();
+                message.CancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+
+        public override void OnSendingRequest(global::Azure.Core.HttpMessage message)
+        {
+            if (cancelWhileFetchingMetadata && message.Request.Method == global::Azure.Core.RequestMethod.Head)
+            {
+                cancellationTokenSource.Cancel();
+                message.CancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+    }
 }
